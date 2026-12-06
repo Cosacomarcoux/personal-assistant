@@ -277,6 +277,15 @@ function renderHome() {
     b ? `<div class="t15" style="margin-top:10px;font-weight:700">${esc(b.name)}</div><div class="small">${esc(b.label)}${b.relation ? " · " + esc(b.relation) : ""}</div>
 <button class="btn ghost" style="margin-top:auto;flex:none" data-ask="Dame 3 ideas de regalo para ${esc(b.name)}, cortitas.">Ideas de regalo</button>`
     : `<div class="small" style="margin-top:10px">Ninguno en los próximos 30 días.</div>`}</div></div>`;
+  // players' birthdays (HockeyVivo gym system)
+  const tb = s.team_birthdays;
+  if (tb) {
+    const shown = tb.items.slice(0, 6), more = tb.items.length - shown.length;
+    h += `<div class="card" style="margin-top:12px"><div class="label">Cumpleaños de jugadoras</div>${tb.items.length ? `<div class="small">Próximas 2 semanas</div>` : ""}`;
+    h += shown.length ? `<div class="stack" style="margin-top:10px;gap:12px">${shown.map((p) => `<div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><div style="min-width:0"><div class="t15" style="font-weight:700">${esc(p.name)}</div><div class="small">${p.turns ? "Cumple " + esc(p.turns) : ""}${p.turns && p.status && p.status !== "Vigente" ? " · " : ""}${p.status && p.status !== "Vigente" ? esc(p.status.toLowerCase()) : ""}</div></div><div class="small" style="flex:none;font-weight:700;color:${p.days === 0 ? "var(--accent)" : "var(--muted)"}">${esc(p.label)}</div></div>`).join("")}</div>${more > 0 ? `<div class="small" style="margin-top:10px">y ${more} más</div>` : ""}`
+      : `<div class="small" style="margin-top:10px">${tb.ok ? "Ninguna cumple en las próximas 2 semanas." : "No pude leer el sistema del gimnasio. Reviso de nuevo más tarde."}</div>`;
+    h += `</div>`;
+  }
   // shipments
   if (s.shipments.length || s.mail.connected) {
     h += `<div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="label">Envíos</div><div class="small" style="font-weight:600">${s.shipments.length ? s.shipments.length + " en camino" : ""}</div></div>`;

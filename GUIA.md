@@ -112,6 +112,17 @@ Las notificaciones (resumen de la mañana, recordatorios, envíos) siguen llegan
 
 Opcional: `WEATHER_PLACE`, `WEATHER_LAT` y `WEATHER_LON` si querés el clima de otra ciudad.
 
+### Cumpleaños de las jugadoras (sistema HockeyVivo)
+
+El panel muestra quién cumple en las próximas 2 semanas, leído del sistema del gimnasio.
+Se activa con una misma clave en los dos servicios de Railway:
+
+1. En el servicio del **sistema HockeyVivo** → Variables → `JARVIS_KEY` = tu clave.
+2. En el servicio de **Jarvis** → Variables → `HOCKEYVIVO_KEY` = la misma clave.
+
+Jarvis solo recibe nombre, día y edad (nunca teléfonos) y relee la lista cada 6 horas.
+Si el sistema está en otra dirección, poné `HOCKEYVIVO_URL` en Jarvis.
+
 ## Seguridad
 
 - Mandar mails, archivar y crear o borrar eventos **siempre** te pide ✅ Aprobar / ❌ Rechazar.

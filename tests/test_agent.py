@@ -1588,3 +1588,40 @@ def test_lists_and_expenses_api(tmp_path, monkeypatch):
     asyncio.run(run())
     notes = [r["content"] for r in bot.db.query("SELECT content FROM messages WHERE role='event'")]
     assert any("Lista nueva" in n for n in notes) and any("Gasto anotado" in n for n in notes)
+
+
+def test_gym_players_birthdays_on_home(tmp_path, monkeypatch):
+    import httpx
+    from assistant import home as home_mod
+    bot, _ = _home_bot(tmp_path, monkeypatch)
+    h = bot.home
+    assert asyncio.run(h.team_birthdays()) is None          # off until the key is set
+    today = h.now().date()
+    in3 = today + timedelta(days=3)
+    seen = []
+
+    def gym(request):
+        seen.append(request)
+        return httpx.Response(200, json=[
+            {"nombre": "Sofía Paz", "dia": today.strftime("%m-%d"), "dias_para_cumple": 0, "cumple": 15, "estado": "Vigente"},
+            {"nombre": "Ana Ruiz", "dia": in3.strftime("%m-%d"), "dias_para_cumple": 3, "cumple": 17, "estado": "Vencido"},
+            {"nombre": "Lejos", "dia": (today + timedelta(days=40)).strftime("%m-%d"), "dias_para_cumple": 40, "cumple": 20, "estado": "Vigente"}])
+    real = httpx.AsyncClient
+    monkeypatch.setattr(home_mod.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(gym), **kw))
+    bot.config.hockeyvivo_key = "clave"
+    tb = asyncio.run(h.team_birthdays())
+    assert seen[0].headers["X-Jarvis-Key"] == "clave" and seen[0].url.path == "/externo/cumpleanos"
+    assert [p["name"] for p in tb["items"]] == ["Sofía Paz", "Ana Ruiz"]
+    assert tb["items"][0]["label"] == "Hoy" and tb["items"][0]["turns"] == 15
+    assert tb["items"][1]["status"] == "Vencido" and tb["items"][1]["turns"] == 17
+    asyncio.run(h.team_birthdays())
+    assert len(seen) == 1                                    # cached for a while
+
+    def down(request):
+        return httpx.Response(500)
+    monkeypatch.setattr(home_mod.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(down), **kw))
+    bot.db.set("team_birthdays", None)
+    tb = asyncio.run(h.team_birthdays())
+    assert tb == {"items": [], "within": 14, "ok": False}
+    s = asyncio.run(h.summary())
+    assert s["team_birthdays"]["ok"] is False

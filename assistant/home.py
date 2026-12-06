@@ -40,6 +40,7 @@ MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agost
           "septiembre", "octubre", "noviembre", "diciembre"]
 MAIL_EVERY = timedelta(minutes=10)  # don't re-read the inbox more often than this
 WEATHER_EVERY = 30 * 60
+TEAM_EVERY = 6 * 3600  # how often to re-read players' birthdays from the gym system
 GIFT_DAYS = 5  # remind to buy a present this many days before a birthday
 CLASSIFY_BATCH = 25
 
@@ -119,7 +120,8 @@ class Home:
     # --------------------------------------------------------- summary
     async def summary(self) -> dict:
         now = self.now()
-        agenda, weather = await asyncio.gather(asyncio.to_thread(self.agenda), self.weather())
+        agenda, weather, team = await asyncio.gather(asyncio.to_thread(self.agenda), self.weather(),
+                                                     self.team_birthdays())
         mail = self.mail_counts()
         return {
             "name": self.config.owner_name,
@@ -132,6 +134,7 @@ class Home:
             "agenda": agenda,
             "tasks": self.tasks(),
             "birthdays": self.birthdays(),
+            "team_birthdays": team,
             "expenses": self.expenses(),
             "shipments": [s for s in self.shipments() if not s["received"]][:3],
             "mail": mail,
@@ -308,6 +311,41 @@ class Home:
         except Exception:
             log.info("Weather not available right now")
             return cached
+
+    async def team_birthdays(self, within: int = 14) -> dict | None:
+        """Upcoming birthdays of the gym's players, read from the HockeyVivo system."""
+        cfg = self.config
+        if not cfg.hockeyvivo_key:
+            return None
+        cached = self.db.get("team_birthdays")
+        rows, ok = (cached or {}).get("rows"), True
+        if not cached or self.now().timestamp() - cached["at"] >= TEAM_EVERY:
+            try:
+                async with httpx.AsyncClient(timeout=8) as client:
+                    r = await client.get(cfg.hockeyvivo_url.rstrip("/") + "/externo/cumpleanos",
+                                         headers={"X-Jarvis-Key": cfg.hockeyvivo_key})
+                    r.raise_for_status()
+                    today = self.now().date()
+                    rows = [{"name": p["nombre"], "day": p["dia"], "status": p.get("estado") or "",
+                             "born": (today + timedelta(days=p["dias_para_cumple"])).year - p["cumple"]
+                             if isinstance(p.get("cumple"), int) else None}
+                            for p in r.json() if p.get("nombre") and p.get("dia")]
+                self.db.set("team_birthdays", {"at": self.now().timestamp(), "rows": rows})
+            except Exception as e:
+                log.info("Gym birthdays not available right now: %s", e)
+                ok = False
+        today = self.now().date()
+        out = []
+        for p in rows or []:
+            days = days_until_birthday(p["day"], today)
+            if days is None or days > within:
+                continue
+            d = today + timedelta(days=days)
+            out.append({"name": p["name"], "days": days, "status": p["status"],
+                        "turns": d.year - p["born"] if p.get("born") else None,
+                        "label": "Hoy" if days == 0 else ("Mañana" if days == 1 else day_label(d))})
+        out.sort(key=lambda b: (b["days"], b["name"]))
+        return {"items": out, "within": within, "ok": ok or rows is not None}
 
     # ----------------------------------------------- things to resolve
     def bills_due(self) -> list[dict]:
