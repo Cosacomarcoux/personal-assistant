@@ -17,11 +17,12 @@ from urllib.parse import parse_qsl, quote
 
 from aiohttp import web
 
-from . import voice
+from . import home, voice
 
 log = logging.getLogger(__name__)
 
 PAGE = Path(__file__).with_name("static") / "talk.html"
+HOME = Path(__file__).with_name("static") / "home.html"
 PRIVACY = Path(__file__).parent.parent / "docs" / "privacy.html"
 FILE_DAYS = 7  # download links for documents stop working after this
 MAX_AUDIO = 15 * 1024 * 1024
@@ -71,7 +72,20 @@ class WebApp:
                              web.post("/api/messages", self.teams_message),
                              web.get("/files/{token}/{name}", self.download),
                              web.get("/teams/app.zip", self.teams_package),
-                             web.get("/privacy", self.privacy)])
+                             web.get("/privacy", self.privacy),
+                             web.get("/home", self.home_page),
+                             web.get("/api/home", self.api(self.home_summary)),
+                             web.post("/api/action", self.api(self.home_action)),
+                             web.post("/api/tasks/{id}/toggle", self.api(self.task_toggle)),
+                             web.get("/api/mail", self.api(self.mail)),
+                             web.post("/api/mail/archive", self.api(self.mail_archive)),
+                             web.get("/api/shipments", self.api(self.shipments)),
+                             web.post("/api/shipments/{id}", self.api(self.shipment_update)),
+                             web.get("/api/projects/{id}", self.api(self.project)),
+                             web.post("/api/projects/{id}/items", self.api(self.project_add)),
+                             web.post("/api/items/{id}/toggle", self.api(self.item_toggle)),
+                             web.post("/api/chat", self.api(self.chat))])
+        self.home = getattr(bot, "home", None) or home.Home(bot)
         self.runner: web.AppRunner | None = None
 
     def authorized(self, request) -> bool:
@@ -80,6 +94,88 @@ class WebApp:
             return bool(owner) and check_init_data(init_data, self.config.telegram_token) == owner
         secret = self.bot.link_secret()  # a signed link, e.g. from /talk in Teams or a browser
         return bool(secret) and check_key(request.headers.get("X-Key", ""), secret, self.bot.home_chat)
+
+    def api(self, handler):
+        """Only the owner gets an answer; errors come back as JSON for the panel to show."""
+        async def wrapped(request):
+            if not self.authorized(request):
+                return web.json_response({"error": "No permitido. Abrí el panel desde Telegram (/panel)."},
+                                         status=403)
+            try:
+                return await handler(request)
+            except Exception as e:
+                log.exception("Panel request failed: %s", request.path)
+                return web.json_response({"error": str(e) or type(e).__name__}, status=500)
+        return wrapped
+
+    @staticmethod
+    async def body(request) -> dict:
+        try:
+            data = await request.json()
+        except ValueError:
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    # ------------------------------------------------------ home panel
+    async def home_page(self, request):
+        return web.FileResponse(HOME, headers={"Cache-Control": "no-cache"})
+
+    async def home_summary(self, request):
+        return web.json_response(await self.home.summary())
+
+    async def home_action(self, request):
+        b = await self.body(request)
+        result = await self.home.act(str(b.get("kind", "")), int(b.get("id") or 0), str(b.get("op", "")))
+        return web.json_response(result)
+
+    async def task_toggle(self, request):
+        done = self.home.toggle_task(int(request.match_info["id"]))
+        return web.json_response({"done": done})
+
+    async def mail(self, request):
+        if request.query.get("refresh"):
+            await self.home.refresh_mail(force=request.query.get("refresh") == "force")
+        return web.json_response({**self.home.mail_counts(), "mails": self.home.mail_list()})
+
+    async def mail_archive(self, request):
+        ids = [str(i) for i in (await self.body(request)).get("ids", [])][:500]
+        return web.json_response({"archived": await self.home.archive(ids)})
+
+    async def shipments(self, request):
+        return web.json_response({"shipments": self.home.shipments()})
+
+    async def shipment_update(self, request):
+        b = await self.body(request)
+        ok = self.home.shipment_set(int(request.match_info["id"]),
+                                    notify=b.get("notify") if "notify" in b else None,
+                                    received=b.get("received") if "received" in b else None)
+        return web.json_response({"ok": ok}, status=200 if ok else 404)
+
+    async def project(self, request):
+        p = self.home.project(int(request.match_info["id"]))
+        return web.json_response(p or {"error": "Ese proyecto no existe."}, status=200 if p else 404)
+
+    async def project_add(self, request):
+        b = await self.body(request)
+        text = str(b.get("text", "")).strip()[:200]
+        ok = bool(text) and self.home.add_item(int(request.match_info["id"]), str(b.get("list", "compras")),
+                                               text, str(b.get("who", ""))[:60])
+        return web.json_response({"ok": ok}, status=200 if ok else 400)
+
+    async def item_toggle(self, request):
+        return web.json_response({"ok": self.home.toggle_item(int(request.match_info["id"]))})
+
+    async def chat(self, request):
+        text = str((await self.body(request)).get("text", "")).strip()[:4000]
+        if not text:
+            return web.json_response({"error": "Mensaje vacío."}, status=400)
+        reply = await self.bot.agent.handle(self.bot.home_chat, text)
+        if reply.files or reply.pending_ids:  # documents and approval buttons also go to the chat app
+            try:
+                await self.bot.deliver(reply, text=False)
+            except Exception:
+                log.exception("Could not send files/approvals to the chat app")
+        return web.json_response({"reply": reply.text, "pending": len(reply.pending_ids)})
 
     # ------------------------------------------------------- documents
     def file_link(self, name: str, data: bytes) -> str:

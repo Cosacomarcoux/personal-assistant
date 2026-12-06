@@ -19,6 +19,7 @@ from .nutrition import NutritionSkill
 from .onedrive import OneDriveSkill
 from .outlook import OutlookSkill
 from .people import PeopleSkill
+from .projects import ProjectsSkill
 from .research import ResearchSkill
 from .study import StudySkill
 from .tasks import TasksSkill
@@ -46,8 +47,9 @@ AVAILABLE = {
     "habits": HabitsSkill,
     "people": PeopleSkill,
     "journal": JournalSkill,
+    "projects": ProjectsSkill,
 }
-CORE = ["voice"]  # always on, whatever ENABLED_SKILLS says
+CORE = ["voice", "projects"]  # always on, whatever ENABLED_SKILLS says
 
 
 def load_skills(names: list[str], db, config) -> list[Skill]:

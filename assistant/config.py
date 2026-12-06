@@ -35,6 +35,10 @@ class Config:
     # Language for every reply (also the briefing and reminders).
     language: str = field(default_factory=lambda: _env(
         "LANGUAGE", "Spanish from Argentina (rioplatense: use 'vos', natural and direct)"))
+    # Weather on the home panel (Open-Meteo, no key needed)
+    weather_place: str = field(default_factory=lambda: _env("WEATHER_PLACE", "Santiago del Estero"))
+    weather_lat: float = field(default_factory=lambda: float(_env("WEATHER_LAT", "-27.78")))
+    weather_lon: float = field(default_factory=lambda: float(_env("WEATHER_LON", "-64.26")))
     # Daily briefing time, HH:MM in your timezone. "off" = no briefing.
     briefing_time: str = field(default_factory=lambda: _env("BRIEFING_TIME", "07:00"))
     # Weekly training review, sent on Sundays at HH:MM (needs the fitness skill). "off" = none.

@@ -19,6 +19,7 @@ from .agent import Agent
 from .config import Config
 from .db import DB
 from .extract import can_read, text_from_file
+from .home import Home
 from .skills import load_skills
 from .skills.tasks import due_reminders
 
@@ -84,6 +85,7 @@ Comandos:
 /tasks – tus pendientes (tocá ✅ para tacharlos)
 /connect_google – conectar Gmail, Calendar y Drive
 /skills – qué puedo hacer
+/panel – tu panel: agenda, correo, envíos y proyectos
 /talk – modo manos libres
 /voice – respuestas con voz sí/no
 /reset – borrar la memoria de la charla (tareas y notas quedan)"""
@@ -105,6 +107,7 @@ class Bot:
         self.skills = load_skills(config.enabled_skills, self.db, config)
         self.agent = Agent(config, self.db, self.skills)
         self.briefing = briefing_prompt(config.enabled_skills)
+        self.home = Home(self)  # data behind the home panel
         self.app = None    # Telegram application, when Telegram is set up
         self.teams = None  # Teams front-end, when Teams is set up
         self.web = None
@@ -419,6 +422,32 @@ class Bot:
     def talk_url(self) -> str:
         return f"{self.config.web_url}/talk"
 
+    def home_url(self) -> str:
+        return f"{self.config.web_url}/home"
+
+    async def on_panel(self, update: Update, ctx):
+        if not await self.guard(update):
+            return
+        if not self.config.web_url:
+            await update.message.reply_text(
+                "El panel necesita primero un dominio público. En Railway: worker → Settings → Networking "
+                "→ Generate Domain (puerto 8080). Después mandá /panel de nuevo.")
+            return
+        key = web.make_key(self.link_secret(), self.home_chat)
+        kb = InlineKeyboardMarkup([
+            [InlineKeyboardButton("🏠 Abrir el panel", web_app=WebAppInfo(self.home_url()))],
+            [InlineKeyboardButton("🌐 Abrir en el navegador", url=f"{self.home_url()}?k={key}")],
+        ])
+        await update.message.reply_text(
+            "Tu panel: lo que hay para resolver, la agenda, el correo ordenado, los envíos y tus "
+            "proyectos. También está en el botón 🏠 al lado de donde escribís. El link del navegador "
+            "dura 30 días: no lo compartas.", reply_markup=kb)
+
+    async def job_mail(self, ctx=None):
+        """Sort new mail every half hour, so shipments move and deliveries get announced."""
+        if self.home.google_on():
+            await self.home.refresh_mail(force=True)
+
     async def on_talk(self, update: Update, ctx):
         if not await self.guard(update):
             return
@@ -614,6 +643,9 @@ class Bot:
                 if hm == briefing and ("briefing", day) not in done:
                     done.add(("briefing", day))
                     await self.job_briefing()
+                if now.minute in (0, 30) and ("mail", day, hm) not in done:
+                    done.add(("mail", day, hm))
+                    await self.job_mail()
                 if hm == review and now.weekday() == 6 and ("review", day) not in done:
                     done.add(("review", day))
                     await self.job_weekly_review()
@@ -636,9 +668,9 @@ class Bot:
             try:  # the button next to the message field opens the voice page
                 await app.bot.set_chat_menu_button(
                     chat_id=self.config.owner_id,
-                    menu_button=MenuButtonWebApp("🎙 Hablar", WebAppInfo(self.talk_url())))
+                    menu_button=MenuButtonWebApp("🏠 Inicio", WebAppInfo(self.home_url())))
             except Exception:
-                log.exception("Could not set the voice page menu button")
+                log.exception("Could not set the home panel menu button")
 
     async def post_shutdown(self, app: Application) -> None:
         if self.web:  # not started if Telegram couldn't be reached at start-up
@@ -669,6 +701,7 @@ class Bot:
         app.add_handler(CommandHandler("review", self.on_review))
         app.add_handler(CommandHandler("voice", self.on_voice_setting))
         app.add_handler(CommandHandler("talk", self.on_talk))
+        app.add_handler(CommandHandler("panel", self.on_panel))
         app.add_handler(CommandHandler(["connect_microsoft", "connect_onedrive"], self.on_connect_microsoft))
         app.add_handler(CallbackQueryHandler(self.on_button))
         app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, self.on_text))
@@ -676,6 +709,7 @@ class Bot:
         app.add_handler(MessageHandler(filters.PHOTO | filters.Document.ALL, self.on_file))
 
         app.job_queue.run_repeating(self.job_reminders, interval=30, first=10)
+        app.job_queue.run_repeating(self.job_mail, interval=1800, first=120)
         if briefing := self._hhmm(self.config.briefing_time):
             hh, mm = map(int, briefing.split(":"))
             app.job_queue.run_daily(self.job_briefing,

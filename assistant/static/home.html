@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inicio</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--base:#EAF3FB;--sky:linear-gradient(180deg,#4F9BE0 0%,#8EC2EE 30%,#CFE4F6 65%,#EAF3FB 100%);--orb:radial-gradient(circle,#FFF7DA 0%,rgba(255,238,175,.55) 38%,rgba(255,238,175,0) 70%);--cloud:rgba(255,255,255,.8);--ink:#0B2540;--text:#13233A;--muted:#4A5B70;--card:rgba(255,255,255,.74);--cardBorder:rgba(255,255,255,.9);--line:rgba(19,35,58,.22);--accent:#1D4ED8;--accentInk:#fff;--soft:rgba(29,78,216,.12);--note:#123C9C}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--text);background:var(--base);-webkit-font-smoothing:antialiased}
+button,input{font:inherit}
+a{color:inherit}
+.sky{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0;background:var(--sky)}
+.orb{position:absolute;top:30px;right:-50px;width:220px;height:220px;border-radius:50%;background:var(--orb)}
+.cloud{position:absolute;border-radius:50%;background:var(--cloud);filter:blur(18px);animation:drift 44s ease-in-out infinite alternate}
+.star{position:absolute;border-radius:50%;background:#fff}
+@keyframes drift{from{transform:translateX(-30px)}to{transform:translateX(30px)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(29,78,216,.35)}100%{box-shadow:0 0 0 10px rgba(29,78,216,0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.cloud,.now-dot{animation:none!important}}
+main{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:20px 16px 110px}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:44px;color:var(--ink)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700}
+.logo{width:34px;height:34px;border-radius:12px;background:var(--accent);color:var(--accentInk);display:flex;align-items:center;justify-content:center;font-weight:800}
+.wx{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+h1{margin:20px 0 0;font-size:28px;line-height:34px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.sub{margin:4px 0 0;font-size:15px;line-height:22px;font-weight:500;color:var(--ink)}
+h2{margin:28px 0 12px;font-size:13px;line-height:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--cardBorder);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:20px;padding:16px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.label{font-size:12px;line-height:16px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tag{font-size:12px;line-height:16px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.row{display:flex;gap:12px;align-items:flex-start}
+.ico{flex:none;width:40px;height:40px;border-radius:12px;background:var(--soft);color:var(--accent);display:flex;align-items:center;justify-content:center}
+.t16{font-size:16px;line-height:22px;font-weight:700}
+.t15{font-size:15px;line-height:20px}
+.mut{font-size:14px;line-height:20px;color:var(--muted)}
+.small{font-size:13px;line-height:18px;color:var(--muted)}
+.btns{display:flex;gap:8px;margin-top:12px}
+.btn{flex:1;min-height:44px;border:0;border-radius:14px;background:var(--accent);color:var(--accentInk);font-size:14px;font-weight:700;cursor:pointer;padding:0 12px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text);font-weight:600}
+.btn.dash{border-style:dashed;width:100%;margin-top:10px}
+.btn:disabled{opacity:.6;cursor:default}
+.link{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:700;color:var(--accent);text-decoration:none;background:none;border:0;padding:0;cursor:pointer}
+.check{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer}
+.check input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--accent);cursor:pointer}
+.check.done span{text-decoration:line-through;opacity:.55}
+.bar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.bar>div{height:100%;border-radius:4px;background:var(--accent)}
+.segs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:8px}
+.segs div{height:6px;border-radius:3px;background:var(--soft)}
+.segs div.on{background:var(--accent)}
+.bubble{border-radius:6px 20px 20px 20px;padding:14px 16px;font-size:15px;line-height:22px;font-weight:500;white-space:pre-wrap}
+.me{align-self:flex-end;max-width:85%;border-radius:20px 6px 20px 20px;background:var(--accent);color:var(--accentInk);padding:12px 16px;font-size:15px;line-height:22px}
+.composer{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,rgba(0,0,0,.06))}
+.composer form{max-width:480px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.composer input{flex:1;min-width:0;height:56px;padding:0 18px;border-radius:28px;border:1px solid var(--cardBorder);background:var(--card);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:var(--text);font-size:15px}
+.composer input::placeholder{color:var(--muted)}
+.round{flex:none;width:56px;height:56px;border:0;border-radius:50%;background:var(--accent);color:var(--accentInk);display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 8px;border-radius:22px;background:var(--card);text-decoration:none;color:var(--ink);font-size:15px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{min-height:44px;padding:0 14px;border:0;border-radius:22px;background:var(--card);color:var(--text);font-size:14px;font-weight:700;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--accentInk)}
+.pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.warn{background:#FDE2DE;color:#8A1C0F}
+.why{display:flex;gap:8px;align-items:flex-start;margin-top:6px;font-size:13px;line-height:18px;font-weight:600;color:var(--note)}
+.iconbtn{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ship{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;border:2px solid var(--cardBorder);border-radius:18px;background:var(--card);color:var(--text);text-align:left;cursor:pointer}
+.ship[aria-pressed=true]{border-color:var(--accent)}
+.tl{list-style:none;margin:16px 0 0;padding:0}
+.tl li{display:flex;gap:14px}
+.tl .rail{flex:none;width:24px;display:flex;flex-direction:column;align-items:center}
+.tl .dot{flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;border:2px solid var(--line)}
+.tl .dot.done{background:var(--accent);border:0}
+.tl .dot.now{background:#fff;border:6px solid var(--accent);animation:pulse 1.6s ease-out infinite}
+.tl .seg{flex:1;width:2px;min-height:22px;background:var(--line)}
+.tl .seg.done{background:var(--accent)}
+.tl .info{padding-bottom:18px;min-width:0}
+.empty{font-size:15px;line-height:22px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:10;max-width:calc(100% - 32px);background:#13233A;color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.2);display:none}
+.spinner{width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;display:inline-block;vertical-align:middle}
+.addrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.addrow input{flex:1 1 140px;min-width:0;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.7);color:#13233A}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.err{background:#FDE2DE;color:#8A1C0F;border-radius:14px;padding:12px 14px;font-size:14px;font-weight:600;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true" id="sky"></div>
+<main id="app" aria-live="polite"><p class="sub" style="margin-top:40px">Cargando…</p></main>
+<div class="composer" id="composer">
+<form id="chatform">
+<label for="msg" class="sr">Mensaje</label>
+<input id="msg" type="text" autocomplete="off" placeholder="Escribile o mandale un audio…">
+<a class="round" id="mic" href="/talk" aria-label="Hablar con voz"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg></a>
+<button class="round" id="send" type="submit" aria-label="Enviar" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+</form>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+const key = new URLSearchParams(location.search).get("k") || "";
+const auth = tg && tg.initData ? { "X-Init-Data": tg.initData } : { "X-Key": key };
+const $ = (id) => document.getElementById(id);
+const app = $("app");
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+if (key) $("mic").href = "/talk?k=" + encodeURIComponent(key);
+
+const I = {
+  check: '<path d="M5 12l5 5 9-10"/>',
+  gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
+  wallet: '<rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20M16 15h2"/>',
+  inbox: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 7l10 7 10-7"/>',
+  back: '<path d="M15 6l-6 6 6 6"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>',
+  spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+  archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  cloud: '<path d="M17.5 19H8a5 5 0 1 1 1.6-9.7A6 6 0 0 1 21 12.5 3.5 3.5 0 0 1 17.5 19z"/>',
+  rain: '<path d="M16 13H8a4 4 0 1 1 1.3-7.8A5 5 0 0 1 19 8.5 3 3 0 0 1 16 13zM8 17l-1 3M12 17l-1 3M16 17l-1 3"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+};
+const svg = (name, size = 20, sw = 2) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${I[name] || ""}</svg>`;
+
+// ------------------------------------------------------------- the sky
+const THEMES = {
+  dia: { base: "#EAF3FB", sky: "linear-gradient(180deg,#4F9BE0 0%,#8EC2EE 30%,#CFE4F6 65%,#EAF3FB 100%)", orb: "radial-gradient(circle,#FFF7DA 0%,rgba(255,238,175,.55) 38%,rgba(255,238,175,0) 70%)", cloud: "rgba(255,255,255,.8)", ink: "#0B2540", text: "#13233A", muted: "#4A5B70", card: "rgba(255,255,255,.74)", cardBorder: "rgba(255,255,255,.9)", line: "rgba(19,35,58,.22)", accent: "#1D4ED8", accentInk: "#fff", soft: "rgba(29,78,216,.12)", note: "#123C9C" },
+  nublado: { base: "#EBEFF3", sky: "linear-gradient(180deg,#7890A8 0%,#A6B7C8 35%,#D3DCE5 70%,#EBEFF3 100%)", orb: "none", cloud: "rgba(255,255,255,.65)", ink: "#0E2236", text: "#13233A", muted: "#465567", card: "rgba(255,255,255,.76)", cardBorder: "rgba(255,255,255,.9)", line: "rgba(19,35,58,.22)", accent: "#1D4ED8", accentInk: "#fff", soft: "rgba(29,78,216,.12)", note: "#123C9C" },
+  atardecer: { base: "#F9DDB4", sky: "linear-gradient(180deg,#2B356F 0%,#7A4F86 22%,#E0805A 48%,#F4B77E 72%,#F9DDB4 100%)", orb: "radial-gradient(circle,#FFE3B0 0%,rgba(255,170,110,.6) 38%,rgba(255,170,110,0) 70%)", cloud: "rgba(255,214,190,.55)", ink: "#FFFFFF", text: "#2A1A10", muted: "#6B4A36", card: "rgba(255,247,238,.82)", cardBorder: "rgba(255,255,255,.75)", line: "rgba(42,26,16,.25)", accent: "#C2410C", accentInk: "#fff", soft: "rgba(194,65,12,.13)", note: "#8A2F08" },
+  noche: { base: "#343A8A", sky: "linear-gradient(180deg,#060A22 0%,#121A4A 40%,#252B70 75%,#343A8A 100%)", orb: "radial-gradient(circle,#F1F3FF 0%,rgba(190,200,255,.35) 30%,rgba(190,200,255,0) 62%)", cloud: "rgba(160,170,230,.14)", ink: "#FFFFFF", text: "#EEF1FF", muted: "#B4BCE6", card: "rgba(22,27,70,.66)", cardBorder: "rgba(255,255,255,.14)", line: "rgba(238,241,255,.3)", accent: "#9DB2FF", accentInk: "#0B1030", soft: "rgba(157,178,255,.16)", note: "#C9D4FF" },
+};
+let themeName = "";
+function paintSky(weather) {
+  const h = new Date().getHours();
+  const code = weather ? weather.code : 0;
+  let name = h >= 21 || h < 6 ? "noche" : h >= 18 ? "atardecer" : "dia";
+  if (name === "dia" && code >= 3) name = "nublado";
+  if (name === themeName) return;
+  themeName = name;
+  const t = THEMES[name], root = document.documentElement.style;
+  for (const k of Object.keys(t)) root.setProperty("--" + k, t[k]);
+  let html = '<div class="orb"></div>';
+  const clouds = [[120, -60, 260, 70, 38], [470, -80, 300, 80, 46], [980, -40, 240, 60, 52]];
+  clouds.forEach(([top, x, w, hh, s], i) => {
+    html += `<div class="cloud" style="top:${top}px;${i % 2 ? "right" : "left"}:${x}px;width:${w}px;height:${hh}px;animation-duration:${s}s;${i % 2 ? "animation-direction:alternate-reverse" : ""}"></div>`;
+  });
+  if (name === "noche") for (let i = 0; i < 30; i++) {
+    html += `<div class="star" style="left:${(i * 97) % 100}%;top:${20 + ((i * 53) % 420)}px;width:${i % 5 ? 2 : 3}px;height:${i % 5 ? 2 : 3}px;opacity:${0.35 + ((i * 7) % 6) / 10}"></div>`;
+  }
+  $("sky").innerHTML = html;
+  if (tg) { try { tg.setHeaderColor(name === "noche" ? "#060A22" : name === "atardecer" ? "#2B356F" : name === "nublado" ? "#7890A8" : "#4F9BE0"); } catch (e) {} }
+}
+function weatherIcon(w) {
+  if (!w) return "sun";
+  if (w.code >= 51) return "rain";
+  if (w.code >= 3) return "cloud";
+  return w.is_day === 0 ? "moon" : "sun";
+}
+function greeting() {
+  const h = new Date().getHours();
+  return h >= 5 && h < 12 ? "Buen día" : h >= 12 && h < 20 ? "Buenas tardes" : "Buenas noches";
+}
+
+// --------------------------------------------------------------- helpers
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { ...auth, "Content-Type": "application/json" } });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || "Error " + r.status);
+  return data;
+}
+const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body || {}) });
+let toastTimer;
+function toast(text) {
+  if (!text) return;
+  const t = $("toast"); t.textContent = text; t.style.display = "block";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.style.display = "none"), 3500);
+}
+function errorBox(e) { return `<div class="err">${esc(e.message || e)}</div>`; }
+const back = `<a class="back" href="#/">${svg("back")}Inicio</a>`;
+
+// ---------------------------------------------------------------- state
+let S = null;          // last /api/home answer
+let chatLog = [];      // what was said in this visit: [{me, text}]
+let mailState = { filter: "imp", data: null, loading: false };
+let shipState = { sel: null, data: null };
+let projectCtx = null; // project open in the project view
+let pendingAsk = null;  // a question asked from the mail view, answered on the home view
+
+// ------------------------------------------------------------- home view
+function actionCard(a) {
+  const second = a.kind === "mail"
+    ? `<a class="btn ghost" href="#/correo">${esc(a.secondary)}</a>`
+    : `<button class="btn ghost" data-act="${a.kind}" data-id="${a.id}" data-op="no">${esc(a.secondary)}</button>`;
+  return `<div class="card">${a.tag ? `<div class="tag">${esc(a.tag)}</div>` : ""}
+<div class="row"><div class="ico" aria-hidden="true">${svg(a.icon)}</div><div style="min-width:0"><div class="t16">${esc(a.title)}</div>${a.detail ? `<div class="mut">${esc(a.detail)}</div>` : ""}</div></div>
+<div class="btns"><button class="btn" data-act="${a.kind}" data-id="${a.id}" data-op="yes">${esc(a.primary)}</button>${second}</div></div>`;
+}
+function renderHome() {
+  const s = S;
+  const n = s.actions.length;
+  const w = s.weather;
+  let h = `<div class="top"><div class="brand"><div class="logo" aria-hidden="true">${esc((s.assistant || "J")[0])}</div><span>${esc(s.assistant)}</span></div>
+<div class="wx">${svg(weatherIcon(w), 18)}<span>${w ? esc(w.temp) + "° " : ""}${esc(s.place)}</span></div></div>
+<h1>${greeting()}, ${esc(s.name)}</h1>
+<p class="sub">${esc(s.date_label)} · ${n === 0 ? "todo al día" : n === 1 ? "1 cosa para resolver" : n + " cosas para resolver"}</p>`;
+  if (n) h += `<h2>Para resolver</h2><div class="stack">${s.actions.map(actionCard).join("")}</div>`;
+  h += `<h2>Tus paneles</h2><div class="grid2">`;
+  h += `<div class="card"><div class="label">Hoy</div><div class="stack" style="margin-top:10px">${
+    s.agenda.length ? s.agenda.map((e) => `<div><div class="small" style="font-weight:700;color:var(--accent)">${esc(e.time)}</div><div class="t15" style="font-weight:600">${esc(e.title)}</div></div>`).join("")
+    : `<div class="small">${s.mail.connected ? "Nada agendado hoy." : "Conectá Google con /connect_google para ver tu agenda."}</div>`}</div></div>`;
+  const b = s.birthdays[0];
+  h += `<div class="card" style="display:flex;flex-direction:column"><div class="label">Cumpleaños</div>${
+    b ? `<div class="t15" style="margin-top:10px;font-weight:700">${esc(b.name)}</div><div class="small">${esc(b.label)}${b.relation ? " · " + esc(b.relation) : ""}</div>
+<button class="btn ghost" style="margin-top:auto;flex:none" data-ask="Dame 3 ideas de regalo para ${esc(b.name)}, cortitas.">Ideas de regalo</button>`
+    : `<div class="small" style="margin-top:10px">Ninguno en los próximos 30 días.</div>`}</div></div>`;
+  // shipments
+  if (s.shipments.length || s.mail.connected) {
+    h += `<div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="label">Envíos</div><div class="small" style="font-weight:600">${s.shipments.length ? s.shipments.length + " en camino" : ""}</div></div>`;
+    h += s.shipments.length ? `<div class="stack" style="margin-top:10px;gap:14px">${s.shipments.map((x) => `<div><div style="display:flex;justify-content:space-between;gap:8px" class="t15"><span style="font-weight:700">${esc(x.item)}</span><span style="font-weight:600;color:${x.step >= 3 ? "var(--accent)" : "var(--muted)"};text-align:right">${esc(x.eta || x.status)}</span></div><div class="small">${esc(x.courier || x.supplier)}${x.courier ? " · " + esc(x.status.toLowerCase()) : ""}</div><div class="segs" aria-hidden="true">${[1, 2, 3, 4].map((i) => `<div class="${x.step >= i ? "on" : ""}"></div>`).join("")}</div></div>`).join("")}</div>`
+      : `<div class="small" style="margin-top:10px">Cuando te llegue un mail de un envío, aparece acá con su seguimiento.</div>`;
+    h += `<a class="link" href="#/envios">Ver el seguimiento →</a></div>`;
+  }
+  // projects
+  h += `<div class="card" style="margin-top:12px"><div class="label">Proyectos</div>`;
+  h += s.projects.map((p) => `<a href="#/proyecto/${p.id}" style="margin-top:10px;display:flex;align-items:center;gap:12px;min-height:56px;text-decoration:none"><div style="flex:1;min-width:0"><div class="t16">${esc(p.title)}</div><div class="small">${p.done} de ${p.total} listos</div><div class="bar" style="height:6px;margin-top:8px"><div style="width:${p.total ? Math.round((100 * p.done) / p.total) : 0}%"></div></div></div>${svg("chev")}</a>`).join("")
+    || `<div class="small" style="margin-top:10px">Pedile uno, por ejemplo: "armá un proyecto para la despedida del gimnasio".</div>`;
+  h += `<button class="btn ghost dash" data-newproject="1">+ Nuevo proyecto</button>
+<div class="addrow" id="newproject" hidden><label for="np" class="sr">Nombre del proyecto</label><input id="np" placeholder="Ej: despedida del gimnasio"><button class="btn" style="flex:none" data-createproject="1">Crear</button></div></div>`;
+  // tasks
+  h += `<div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="label">Pendientes</div><div class="small" style="font-weight:600" id="taskcount"></div></div><div style="margin-top:6px">${
+    s.tasks.length ? s.tasks.map((t) => `<label class="check${t.done ? " done" : ""}"><input type="checkbox" data-task="${t.id}"${t.done ? " checked" : ""}><span class="t15" style="font-weight:500">${esc(t.title)}</span></label>`).join("")
+    : `<div class="small" style="margin-top:6px">No tenés pendientes. Decile, por ejemplo: "agregá llamar al proveedor".</div>`}</div></div>`;
+  // expenses
+  const ex = s.expenses;
+  if (ex) {
+    h += `<div class="card" style="margin-top:12px"><div class="label">Gastos de ${esc(ex.month)}</div>`;
+    h += ex.by.length ? `<div style="margin-top:8px;font-size:32px;line-height:38px;font-weight:800;letter-spacing:-.02em">${esc(ex.total)}</div><div class="small">Lo que anotaste con ${esc(s.assistant)}</div><div class="stack" style="margin-top:14px;gap:14px">${ex.by.map((c) => `<div><div style="display:flex;justify-content:space-between;font-size:14px;line-height:20px"><span style="font-weight:600">${esc(c.name)}</span><span style="font-weight:700">${esc(c.amount)}</span></div><div class="bar" style="margin-top:6px"><div style="width:${c.pct}%"></div></div></div>`).join("")}</div>`
+      : `<div class="small" style="margin-top:10px">Todavía no anotaste gastos este mes. Decile: "gasté 15.000 en el súper".</div>`;
+    h += `</div>`;
+  }
+  // conversation
+  h += `<div style="margin-top:28px" class="stack">`;
+  if (s.last_message && !chatLog.length) h += `<div class="small" style="color:var(--ink);font-weight:600">${esc(s.assistant)}${s.last_message.time ? " · " + esc(s.last_message.time) : ""}</div><div class="card bubble">${esc(s.last_message.text)}</div>`;
+  h += chatLog.map((m) => m.me ? `<div class="me">${esc(m.text)}</div>` : `<div class="card bubble">${m.text === null ? '<span class="spinner"></span> Pensando…' : esc(m.text)}</div>`).join("");
+  h += `</div>`;
+  app.innerHTML = h;
+  updateTaskCount();
+}
+function updateTaskCount() {
+  const boxes = app.querySelectorAll("[data-task]");
+  const done = [...boxes].filter((b) => b.checked).length;
+  const c = $("taskcount"); if (c && boxes.length) c.textContent = `${done} de ${boxes.length} hechas`;
+}
+async function loadHome() {
+  try {
+    S = await api("/api/home");
+    paintSky(S.weather);
+    if (route().view === "home") {
+      renderHome();
+      if (pendingAsk) { const t = pendingAsk; pendingAsk = null; ask(t); }
+    }
+    if (S.mail.connected) api("/api/mail?refresh=1").then((m) => {  // sort new mail in the background
+      if (m.latest !== S.mail.latest) { mailState.data = m; loadHome(); }
+    }).catch(() => {});
+  } catch (e) {
+    app.innerHTML = errorBox(e);
+  }
+}
+
+// ------------------------------------------------------------ mail view
+const MAIL_NAMES = { imp: "Importantes", env: "Envíos", promo: "Promociones", spam: "Spam", otros: "Otros" };
+function renderMail() {
+  const d = mailState.data;
+  let h = `${back}<h1 style="margin-top:18px">Correo</h1>`;
+  if (!d) { app.innerHTML = h + `<p class="sub"><span class="spinner"></span> Leyendo tu correo…</p>`; return; }
+  if (!d.connected) { app.innerHTML = h + `<div class="card" style="margin-top:16px"><div class="empty">Conectá Google con /connect_google en el chat y Jarvis empieza a ordenar tu correo.</div></div>`; return; }
+  const counts = d.counts;
+  h += `<p class="sub">${d.checked ? "Revisado a las " + esc(d.checked) : "Todavía sin revisar"} · <button class="link" style="color:var(--ink);min-height:0" data-mailrefresh="1">${mailState.loading ? '<span class="spinner"></span>' : "Revisar ahora"}</button></p>`;
+  h += `<div class="chips" role="group" aria-label="Filtrar mails">${Object.keys(MAIL_NAMES).filter((k) => k !== "otros" || counts.otros).map((k) => `<button class="chip" aria-pressed="${mailState.filter === k}" data-filter="${k}">${MAIL_NAMES[k]} · ${counts[k]}</button>`).join("")}</div>`;
+  const list = d.mails.filter((m) => m.category === mailState.filter);
+  const f = mailState.filter;
+  if (["promo", "spam", "otros"].includes(f) && list.length) {
+    h += `<div class="card" style="margin-top:16px;display:flex;align-items:center;gap:12px;padding:14px 16px"><div class="mut" style="flex:1">${f === "promo" ? "Son promociones." : f === "spam" ? "Ninguno es de un contacto tuyo." : "Avisos que no necesitan nada."} Archivar no borra.</div><button class="btn" style="flex:none" data-archiveall="${f}">Archivar ${f === "promo" ? "las" : "los"} ${list.length}</button></div>`;
+  }
+  h += `<div class="stack" style="margin-top:16px">`;
+  h += list.map((m) => {
+    const compact = !["imp", "env"].includes(m.category);
+    return `<div class="card" style="padding:14px 16px"><div style="display:flex;align-items:center;gap:8px" class="small"><span style="flex:1;min-width:0;font-weight:700;color:var(--text)">${esc(m.sender)}</span><span>${esc(m.time)}</span>${compact ? `<button class="iconbtn" style="margin:-12px -10px -12px 0" aria-label="Archivar" data-archive="${esc(m.id)}">${svg("archive")}</button>` : ""}</div>
+<div class="t15" style="font-weight:700;margin-top:4px">${esc(m.subject)}</div><div class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.snippet)}</div>
+${m.warn ? `<span class="pill warn" style="margin-top:8px">Posible estafa: no abras el link</span>` : ""}
+${m.why ? `<div class="why">${svg("spark", 16)}<span>${esc(m.why)}</span></div>` : ""}
+${compact ? "" : `<div class="btns">${m.category === "imp" ? `<button class="btn" data-ask="Sobre el mail de ${esc(m.sender)} con asunto &quot;${esc(m.subject)}&quot; (id ${esc(m.id)}): ${esc(m.action || "decime qué hago")}.">${esc(m.action || "¿Qué hago?")}</button>` : `<a class="btn" href="#/envios">Ver el seguimiento</a>`}<button class="btn ghost" data-archive="${esc(m.id)}">Archivar</button></div>`}</div>`;
+  }).join("") || `<div class="card"><div class="empty">Nada por acá. Bandeja limpia.</div></div>`;
+  h += `</div><p class="small" style="margin-top:20px;color:var(--ink)">Archivar no borra: los mails quedan en Gmail, en Todos los correos.</p>`;
+  app.innerHTML = h;
+}
+async function loadMail(refresh) {
+  mailState.loading = true; renderMail();
+  try {
+    if (!mailState.data) mailState.data = await api("/api/mail");
+    renderMail();
+    if (refresh !== false) mailState.data = await api("/api/mail?refresh=" + (refresh === "force" ? "force" : "1"));
+  } catch (e) { toast(e.message); }
+  mailState.loading = false;
+  if (route().view === "correo") renderMail();
+}
+async function archive(ids) {
+  try {
+    const r = await post("/api/mail/archive", { ids });
+    mailState.data.mails = mailState.data.mails.filter((m) => !ids.includes(m.id));
+    for (const k of Object.keys(mailState.data.counts)) mailState.data.counts[k] = mailState.data.mails.filter((m) => m.category === k).length;
+    toast(r.archived === 1 ? "Archivado" : `Archivé ${r.archived}`);
+    renderMail();
+  } catch (e) { toast(e.message); }
+}
+
+// -------------------------------------------------------- shipments view
+function renderShips() {
+  let h = `${back}<h1 style="margin-top:18px">Envíos</h1>`;
+  const d = shipState.data;
+  if (!d) { app.innerHTML = h + `<p class="sub"><span class="spinner"></span></p>`; return; }
+  const live = d.filter((x) => !x.received);
+  h += `<p class="sub">${live.length} en camino · armado con tus mails</p>`;
+  if (!d.length) { app.innerHTML = h + `<div class="card" style="margin-top:16px"><div class="empty">Todavía no hay envíos. Cuando un proveedor o un correo te mande un mail de envío, ${esc(S ? S.assistant : "Jarvis")} arma acá su línea de seguimiento.</div></div>`; return; }
+  const cur = d.find((x) => x.id === shipState.sel) || d[0];
+  shipState.sel = cur.id;
+  const dot = (x) => (x.received || x.step >= 4 ? "#2F7D4F" : x.step === 0 ? "#B26A00" : "var(--accent)");
+  h += `<div class="stack" role="group" aria-label="Elegí un envío" style="margin-top:18px;gap:8px">${d.map((x) => `<button class="ship" aria-pressed="${x.id === cur.id}" data-ship="${x.id}"><span aria-hidden="true" style="flex:none;width:10px;height:10px;border-radius:50%;background:${dot(x)}"></span><span style="flex:1;min-width:0"><span class="t15" style="display:block;font-weight:700">${esc(x.item)}</span><span class="small" style="display:block">${esc(x.courier || x.supplier || "")}${x.courier || x.supplier ? " · " : ""}${esc(x.status)}</span></span>${svg("chev", 18)}</button>`).join("")}</div>`;
+  const delivered = cur.received || cur.step >= 4;
+  h += `<div class="card" style="margin-top:16px;padding:18px 16px"><div style="font-size:18px;line-height:24px;font-weight:800">${esc(cur.item)}</div>${cur.supplier ? `<div class="mut">De ${esc(cur.supplier)}</div>` : ""}`;
+  if (cur.code) h += `<div style="margin-top:12px;display:flex;align-items:center;gap:10px;padding-left:12px;border-radius:14px;background:var(--soft)"><div class="small" style="flex:1;min-width:0">${esc(cur.courier)}${cur.courier ? " · " : ""}<strong style="color:var(--text)">${esc(cur.code)}</strong></div><button class="link" style="padding:0 14px" data-copy="${esc(cur.code)}">Copiar</button></div>`;
+  h += `<div class="label" style="margin-top:16px">Estado</div><div style="font-size:24px;line-height:30px;font-weight:800;color:var(--accent)">${esc(delivered ? (cur.received ? "Recibido" : "Entregado") : cur.eta || cur.status)}</div>`;
+  h += `<ol class="tl">${cur.steps.map((st, i) => {
+    const done = i < cur.step || delivered, now = i === cur.step && !delivered, last = i === cur.steps.length - 1;
+    return `<li><div class="rail"><div class="dot ${done ? "done" : now ? "now now-dot" : ""}">${done ? svg("check", 14, 3) : ""}</div>${last ? "" : `<div class="seg ${i < cur.step || delivered ? "done" : ""}"></div>`}</div><div class="info"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="t15" style="line-height:22px;font-weight:${done || now ? 700 : 500};color:${done || now ? "var(--text)" : "var(--muted)"}">${esc(st.title)}</span>${now ? '<span class="pill" style="background:var(--accent);color:var(--accentInk);font-size:11px">Ahora</span>' : ""}</div><div class="small">${esc([st.text !== st.title ? st.text : "", st.when].filter(Boolean).join(" · ") || (done || now ? "" : "Pendiente"))}</div></div></li>`;
+  }).join("")}</ol>`;
+  h += delivered && !cur.received ? `<button class="btn" style="width:100%;flex:none;min-height:48px" data-received="${cur.id}">Marcar como recibido</button>`
+    : delivered ? "" : `<button class="btn${cur.notify ? " ghost" : ""}" style="width:100%;flex:none;min-height:48px" aria-pressed="${cur.notify}" data-notify="${cur.id}">${cur.notify ? "Te aviso cuando llegue ✓" : "Avisame cuando llegue"}</button>`;
+  h += `</div>`;
+  app.innerHTML = h;
+}
+async function loadShips() {
+  renderShips();
+  try { shipState.data = (await api("/api/shipments")).shipments; } catch (e) { toast(e.message); shipState.data = []; }
+  if (route().view === "envios") renderShips();
+}
+
+// ---------------------------------------------------------- project view
+const LIST_NAMES = { invitados: "Invitados", compras: "Compras", encargos: "Encargos" };
+function renderProject() {
+  const p = projectCtx;
+  let h = `${back}`;
+  if (!p) { app.innerHTML = h + `<p class="sub" style="margin-top:18px"><span class="spinner"></span></p>`; return; }
+  if (p.error) { app.innerHTML = h + errorBox(p.error); return; }
+  const pct = p.total ? Math.round((100 * p.done) / p.total) : 0;
+  h += `<div class="label" style="margin-top:18px;color:var(--ink)">Proyecto</div><h1 style="margin-top:4px">${esc(p.title)}</h1>
+<p class="sub">${p.date ? "Fecha: " + esc(p.date) + " · " : ""}${p.done} de ${p.total} listos</p><div class="bar" style="margin-top:10px;background:rgba(255,255,255,.6)"><div style="width:${pct}%"></div></div>`;
+  const lists = [...new Set(["invitados", "compras", "encargos", ...p.items.map((i) => i.list)])];
+  for (const l of lists) {
+    const items = p.items.filter((i) => i.list === l);
+    if (!items.length && !LIST_NAMES[l]) continue;
+    const done = items.filter((i) => i.done).length;
+    const word = l === "invitados" ? "confirmados" : "";
+    h += `<h2>${esc(LIST_NAMES[l] || l)} · ${done} de ${items.length}${word ? " " + word : ""}</h2><div class="card" style="padding:8px 16px 16px">`;
+    h += items.map((i) => `<label class="check${i.done ? " done" : ""}"><input type="checkbox" data-item="${i.id}"${i.done ? " checked" : ""}><span style="min-width:0">${i.who ? `<span class="small" style="display:block;font-weight:700;color:var(--accent)">${esc(i.who)}</span>` : ""}<span class="t15" style="display:block;font-weight:500">${esc(i.text)}</span></span></label>`).join("")
+      || `<div class="small" style="padding:10px 0">Vacío por ahora.</div>`;
+    h += `<button class="btn ghost dash" data-addto="${esc(l)}">+ Agregar</button><div class="addrow" data-addrow="${esc(l)}" hidden><label class="sr" for="add-${esc(l)}">Nuevo</label><input id="add-${esc(l)}" placeholder="${l === "invitados" ? "Nombre" : l === "encargos" ? "Qué hay que hacer" : "Qué comprar"}">${l === "encargos" ? `<label class="sr" for="who-${esc(l)}">Quién</label><input id="who-${esc(l)}" placeholder="Quién" style="flex:0 1 110px">` : ""}<button class="btn" style="flex:none" data-additem="${esc(l)}">Agregar</button></div></div>`;
+  }
+  h += `<div class="stack" style="margin-top:24px">${chatLog.map((m) => m.me ? `<div class="me">${esc(m.text)}</div>` : `<div class="card bubble">${m.text === null ? '<span class="spinner"></span> Pensando…' : esc(m.text)}</div>`).join("")}</div>`;
+  app.innerHTML = h;
+}
+async function loadProject(id) {
+  projectCtx = null; renderProject();
+  try { projectCtx = await api("/api/projects/" + id); } catch (e) { projectCtx = { error: e }; }
+  if (route().view === "proyecto") renderProject();
+}
+
+// -------------------------------------------------------------- routing
+function route() {
+  const parts = location.hash.replace(/^#\/?/, "").split("/");
+  if (parts[0] === "correo") return { view: "correo" };
+  if (parts[0] === "envios") return { view: "envios" };
+  if (parts[0] === "proyecto" && parts[1]) return { view: "proyecto", id: parts[1] };
+  return { view: "home" };
+}
+function show() {
+  const r = route();
+  chatLog = [];
+  window.scrollTo(0, 0);
+  $("msg").placeholder = r.view === "proyecto" ? "Pedile algo para este proyecto…" : "Escribile o mandale un audio…";
+  if (r.view === "correo") loadMail();
+  else if (r.view === "envios") loadShips();
+  else if (r.view === "proyecto") loadProject(r.id);
+  else if (S) { renderHome(); loadHome(); } else loadHome();
+  if (tg && tg.BackButton) { try { r.view === "home" ? tg.BackButton.hide() : tg.BackButton.show(); } catch (e) {} }
+}
+window.addEventListener("hashchange", show);
+if (tg && tg.BackButton) { try { tg.BackButton.onClick(() => (location.hash = "#/")); } catch (e) {} }
+
+// ---------------------------------------------------------------- chat
+async function ask(text) {
+  const r = route();
+  const prompt = r.view === "proyecto" && projectCtx && projectCtx.title ? `En el proyecto "${projectCtx.title}": ${text}` : text;
+  if (r.view === "correo" || r.view === "envios") { pendingAsk = prompt; location.hash = "#/"; return; }
+  chatLog.push({ me: true, text }, { me: false, text: null });
+  const redraw = () => (route().view === "proyecto" ? renderProject() : S && renderHome());
+  redraw();
+  window.scrollTo(0, document.body.scrollHeight);
+  try {
+    const res = await post("/api/chat", { text: prompt });
+    chatLog[chatLog.length - 1].text = res.reply || "Listo.";
+    if (res.pending) toast("Te mandé la aprobación también a Telegram.");
+  } catch (e) {
+    chatLog[chatLog.length - 1].text = "No pude contestar: " + e.message;
+  }
+  redraw();
+  window.scrollTo(0, document.body.scrollHeight);
+  if (route().view === "proyecto") { const id = route().id; projectCtx = await api("/api/projects/" + id).catch(() => projectCtx); renderProject(); }
+  else { const keep = chatLog; S = await api("/api/home").catch(() => S); chatLog = keep; renderHome(); }
+}
+$("msg").addEventListener("input", () => { const has = !!$("msg").value.trim(); $("send").hidden = !has; $("mic").hidden = has; });
+$("chatform").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = $("msg").value.trim();
+  if (!text) return;
+  $("msg").value = ""; $("send").hidden = true; $("mic").hidden = false;
+  ask(text);
+});
+
+// ------------------------------------------------------------ taps
+app.addEventListener("click", async (e) => {
+  const el = e.target.closest("button,[data-copy]");
+  if (!el) return;
+  const d = el.dataset;
+  if (d.act) {
+    el.disabled = true;
+    try {
+      const r = await post("/api/action", { kind: d.act, id: Number(d.id), op: d.op });
+      toast(r.message);
+      if (d.act === "mail" && d.op === "yes") mailState.data = null;
+    } catch (err) { toast(err.message); }
+    const keep = chatLog; S = await api("/api/home").catch(() => S); chatLog = keep; renderHome();
+  } else if (d.ask) {
+    ask(d.ask.replace(/&quot;/g, '"'));
+  } else if (d.newproject) {
+    const row = $("newproject"); row.hidden = !row.hidden; if (!row.hidden) $("np").focus();
+  } else if (d.createproject) {
+    const name = $("np").value.trim();
+    if (name) ask(`Armá un proyecto: ${name}. Proponé las listas que hagan falta.`);
+  } else if (d.filter) {
+    mailState.filter = d.filter; renderMail();
+  } else if (d.mailrefresh) {
+    loadMail("force");
+  } else if (d.archive) {
+    archive([d.archive]);
+  } else if (d.archiveall) {
+    archive(mailState.data.mails.filter((m) => m.category === d.archiveall).map((m) => m.id));
+  } else if (d.ship) {
+    shipState.sel = Number(d.ship); renderShips();
+  } else if (d.copy) {
+    try { await navigator.clipboard.writeText(d.copy); toast("Número copiado"); } catch (err) { toast(d.copy); }
+  } else if (d.notify) {
+    const s = shipState.data.find((x) => x.id === Number(d.notify));
+    try { await post("/api/shipments/" + s.id, { notify: !s.notify }); s.notify = !s.notify; renderShips(); } catch (err) { toast(err.message); }
+  } else if (d.received) {
+    try { await post("/api/shipments/" + d.received, { received: true }); toast("Marcado como recibido"); loadShips(); } catch (err) { toast(err.message); }
+  } else if (d.addto) {
+    const row = app.querySelector(`[data-addrow="${CSS.escape(d.addto)}"]`); row.hidden = !row.hidden;
+    if (!row.hidden) row.querySelector("input").focus();
+  } else if (d.additem) {
+    const l = d.additem, input = $("add-" + l), who = $("who-" + l);
+    const text = input.value.trim(); if (!text) return;
+    el.disabled = true;
+    try { await post(`/api/projects/${projectCtx.id}/items`, { list: l, text, who: who ? who.value.trim() : "" }); projectCtx = await api("/api/projects/" + projectCtx.id); renderProject(); }
+    catch (err) { toast(err.message); el.disabled = false; }
+  }
+});
+app.addEventListener("change", async (e) => {
+  const box = e.target;
+  if (box.dataset.task) {
+    box.closest("label").classList.toggle("done", box.checked);
+    updateTaskCount();
+    try { await post(`/api/tasks/${box.dataset.task}/toggle`); } catch (err) { toast(err.message); box.checked = !box.checked; box.closest("label").classList.toggle("done", box.checked); updateTaskCount(); }
+  } else if (box.dataset.item) {
+    try { await post(`/api/items/${box.dataset.item}/toggle`); projectCtx = await api("/api/projects/" + projectCtx.id); renderProject(); }
+    catch (err) { toast(err.message); }
+  }
+});
+app.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+  const btn = e.target.closest(".addrow") && e.target.closest(".addrow").querySelector("button");
+  if (btn) { e.preventDefault(); btn.click(); }
+});
+
+paintSky(null);
+show();
+setInterval(() => paintSky(S && S.weather), 60000);
+</script>
+</body>
+</html>

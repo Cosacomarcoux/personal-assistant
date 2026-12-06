@@ -365,7 +365,7 @@ def test_voice_skill_always_loaded(tmp_path):
     cfg = Config()
     db = DB(tmp_path / "t.db")
     names = [s.name for s in load_skills(["tasks"], db, cfg)]
-    assert names == ["Tasks & reminders", "Voice"]
+    assert names == ["Tasks & reminders", "Voice", "Projects"]
 
 
 def test_spoken_turn_is_fast(tmp_path):
@@ -1269,3 +1269,162 @@ def test_reminder_buttons(tmp_path):
     q = FakeQuery("rdone:1", text)
     asyncio.run(bot.on_task_buttons(q, "rdone", "1"))
     assert q.edits[0][0].endswith("✅ Hecho")
+
+
+# ------------------------------------------------------------- home panel
+def _home_bot(tmp_path, monkeypatch):
+    from assistant import home as home_mod, main
+    cfg = Config()
+    cfg.data_dir = tmp_path
+    cfg.owner_id = 7
+    cfg.telegram_token = "123:abc"
+    cfg.enabled_skills = ["google", "tasks", "people", "admin"]
+    bot = main.Bot(cfg)
+
+    async def no_weather(self):
+        return None
+    monkeypatch.setattr(home_mod.Home, "weather", no_weather)
+    notes = []
+
+    async def notify(text):
+        notes.append(text)
+    bot.notify = notify
+    return bot, notes
+
+
+def test_home_summary_and_gift_idea(tmp_path, monkeypatch):
+    from datetime import date
+    bot, _ = _home_bot(tmp_path, monkeypatch)
+    h = bot.home
+    today = h.now().date()
+    bday = today + timedelta(days=12)
+    bot.db.execute("INSERT INTO contacts(name, relation, birthday) VALUES('Caro','esposa',?)",
+                   (f"1985-{bday:%m-%d}",))
+    bot.db.execute("INSERT INTO tasks(title) VALUES('Editar el video')")
+    bot.db.execute("INSERT INTO expenses(day, amount, currency, category) VALUES(?,15000,'ARS','súper')",
+                   (today.isoformat(),))
+    bot.db.execute("INSERT INTO projects(title) VALUES('Despedida del gimnasio')")
+    bot.db.execute("INSERT INTO project_items(project_id, list, text, done) VALUES(1,'compras','Hielo',1)")
+    bot.db.execute("INSERT INTO project_items(project_id, list, text) VALUES(1,'compras','Torta')")
+    s = asyncio.run(h.summary())
+    assert s["tasks"] == [{"id": 1, "title": "Editar el video", "done": False}]
+    assert s["expenses"]["total"] == "$ 15.000" and s["expenses"]["by"][0]["name"] == "Súper"
+    assert s["projects"][0]["done"] == 1 and s["projects"][0]["total"] == 2
+    gift = next(a for a in s["actions"] if a["kind"] == "gift")
+    assert gift["title"].startswith("Cumple de Caro")
+    out = asyncio.run(h.act("gift", gift["id"], "yes"))
+    assert out["message"].startswith("Te lo recuerdo el")
+    r = bot.db.query("SELECT text, due_at FROM reminders")[0]
+    assert "Caro" in r["text"]
+    due = datetime.fromisoformat(r["due_at"])
+    assert due.date() == bday - timedelta(days=5) and due.hour == 9
+    assert not any(a["kind"] == "gift" for a in asyncio.run(h.summary())["actions"])  # asked once
+
+
+def test_shipments_move_forward_and_announce(tmp_path, monkeypatch):
+    bot, notes = _home_bot(tmp_path, monkeypatch)
+    h = bot.home
+    sid, arrived = h.upsert_shipment({"item": "Rollos de grip", "courier": "Andreani", "code": "36 0002",
+                                      "step": 1, "event": "Despachado en Buenos Aires"},
+                                     "2026-12-02T19:40:00+00:00")
+    assert not arrived
+    sid2, arrived = h.upsert_shipment({"item": "rollos", "code": "360002", "step": 3, "eta": "Llega el martes 8"},
+                                      "2026-12-04T12:10:00+00:00")
+    assert sid2 == sid and not arrived  # matched by tracking number
+    s = h.shipments()[0]
+    assert s["step"] == 3 and s["eta"] == "Llega el martes 8" and s["status"] == "En camino"
+    assert s["steps"][1]["text"] == "Despachado en Buenos Aires" and s["steps"][3]["when"]
+    h.upsert_shipment({"item": "Rollos de grip", "code": "360002", "step": 1}, "2026-12-05T10:00:00+00:00")
+    assert h.shipments()[0]["step"] == 3  # an old mail never moves it back
+    _, arrived = h.upsert_shipment({"item": "Rollos de grip", "code": "360002", "step": 4}, "2026-12-08T15:00:00+00:00")
+    assert arrived
+    assert h.shipment_set(sid, received=True) and h.shipments()[0]["received"] is True
+
+
+def test_mail_sorting_and_archive(tmp_path, monkeypatch):
+    from assistant import google_auth
+    bot, notes = _home_bot(tmp_path, monkeypatch)
+    h = bot.home
+    bot.db.set(google_auth.TOKEN_KEY, {"token": "x"})
+    inbox = [{"id": "m1", "from": "Tienda", "subject": "50% off", "snippet": "", "received": "2026-12-05T10:00:00+00:00",
+              "labels": ["CATEGORY_PROMOTIONS"], "unsubscribe": True},
+             {"id": "m2", "from": "Andreani", "subject": "Entregado", "snippet": "", "received": "2026-12-05T11:00:00+00:00",
+              "labels": [], "unsubscribe": False},
+             {"id": "m3", "from": "Soporte", "subject": "Cuenta suspendida", "snippet": "", "received": "2026-12-05T09:00:00+00:00",
+              "labels": [], "unsubscribe": False}]
+    monkeypatch.setattr(h, "_read_inbox", lambda: (["m1", "m2", "m3"], inbox))
+    answer = json.dumps([
+        {"id": "m1", "category": "promo", "why": "Promoción"},
+        {"id": "m2", "category": "env", "why": "Llegó", "shipment": {"item": "Pelotas", "step": 4, "code": "CU1"}},
+        {"id": "m3", "category": "spam", "why": "Phishing", "warn": True}])
+
+    async def create(**kw):
+        assert "Cuenta suspendida" in kw["messages"][0]["content"]
+        return NS(content=[NS(type="text", text="Acá va:\n" + answer)])
+    bot.agent.client = NS(messages=NS(create=create))
+    counts = asyncio.run(h.refresh_mail(force=True))["counts"]
+    assert counts == {"imp": 0, "env": 1, "promo": 1, "spam": 1, "otros": 0}
+    assert notes == ["📦 Llegó: Pelotas"]
+    spam = next(m for m in h.mail_list() if m["id"] == "m3")
+    assert spam["warn"] is True and spam["why"] == "Phishing"
+    card = next(a for a in asyncio.run(h.summary())["actions"] if a["kind"] == "mail")
+    assert card["primary"] == "Archivar 2"
+    archived = []
+    gmail = NS(users=lambda: NS(messages=lambda: NS(batchModify=lambda userId, body: NS(
+        execute=lambda: archived.append(sorted(body["ids"]))))))
+    monkeypatch.setattr(h, "_gmail", lambda: gmail)
+    assert asyncio.run(h.act("mail", 0, "yes"))["message"] == "Archivé 2 mails."
+    assert archived == [["m1", "m3"]] and h.mail_counts()["counts"]["promo"] == 0
+    assert asyncio.run(h.archive(["not-mine"])) == 0  # only mail the panel knows about
+    monkeypatch.setattr(h, "_read_inbox", lambda: (["m2"], []))
+    asyncio.run(h.refresh_mail(force=True))
+    assert [m["id"] for m in h.mail_list()] == ["m2"]
+
+
+def test_home_api(tmp_path, monkeypatch):
+    from aiohttp.test_utils import TestClient, TestServer
+    from assistant import web
+    bot, _ = _home_bot(tmp_path, monkeypatch)
+    bot.db.execute("INSERT INTO tasks(title) VALUES('Llamar al proveedor')")
+    bot.db.execute("INSERT INTO projects(title) VALUES('Despedida')")
+    signed = {"X-Init-Data": _signed_init_data("123:abc", 7)}
+
+    async def run():
+        async with TestClient(TestServer(web.WebApp(bot).app)) as c:
+            page = await c.get("/home")
+            assert page.status == 200 and "Para resolver" in await page.text()
+            assert (await c.get("/api/home")).status == 403
+            assert (await c.get("/api/home", headers={"X-Init-Data": _signed_init_data("123:abc", 8)})).status == 403
+            s = await (await c.get("/api/home", headers=signed)).json()
+            assert s["tasks"][0]["title"] == "Llamar al proveedor" and s["name"] == bot.config.owner_name
+            t = await (await c.post("/api/tasks/1/toggle", headers=signed)).json()
+            assert t == {"done": True}
+            add = await c.post("/api/projects/1/items", headers=signed,
+                               json={"list": "encargos", "text": "Música", "who": "Mauricio"})
+            assert add.status == 200
+            p = await (await c.get("/api/projects/1", headers=signed)).json()
+            assert p["items"][0]["who"] == "Mauricio" and p["total"] == 1
+            await c.post(f"/api/items/{p['items'][0]['id']}/toggle", headers=signed)
+            p = await (await c.get("/api/projects/1", headers=signed)).json()
+            assert p["done"] == 1
+            assert (await c.get("/api/projects/99", headers=signed)).status == 404
+            m = await (await c.get("/api/mail", headers=signed)).json()
+            assert m["connected"] is False and m["mails"] == []
+    asyncio.run(run())
+    assert bot.db.query("SELECT done FROM tasks")[0]["done"] == 1
+
+
+def test_projects_skill_tools(tmp_path):
+    from assistant.skills import projects as p
+    db = DB(tmp_path / "t.db")
+    p.ProjectsSkill().setup(db, Config())
+    ctx = NS(db=db, config=Config())
+    out = p.project_create({"title": "Despedida del gimnasio", "items": [
+        {"list": "Invitados", "text": "Mauricio"}, {"list": "compras", "text": "Hielo"},
+        {"list": "encargos", "text": "Música", "who": "Peca"}, {"list": "compras", "text": "  "}]}, ctx)
+    assert "3 items" in out
+    shown = p.project_show({"project": "despedida"}, ctx)
+    assert [i["list"] for i in shown["items"]] == ["invitados", "compras", "encargos"]
+    p.project_update_item({"item_id": shown["items"][0]["id"], "done": True}, ctx)
+    assert p.project_list({}, ctx)[0]["done"] == 1
+    assert "No project" in p.project_add_items({"project": "boda", "items": []}, ctx)

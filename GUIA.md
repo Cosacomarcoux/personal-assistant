@@ -89,6 +89,25 @@ Mandale cosas así (escritas o en audio):
 
 Cada mañana a las 7:00 te manda el resumen del día.
 
+## Tu panel (/panel)
+
+Un panel con el cielo de Santiago del Estero según la hora y el clima: lo que hay para resolver,
+tu agenda, pendientes, cumpleaños, gastos, el correo ordenado, los envíos y tus proyectos.
+
+1. Si todavía no lo hiciste: Railway → tu servicio → **Settings → Networking → Generate Domain**
+   (puerto `8080`).
+2. Mandale `/panel` a Jarvis, o tocá el botón **🏠 Inicio** al lado de donde escribís.
+
+Qué hace solo:
+- Cada 30 minutos lee el correo de la última semana y lo separa en Importantes, Envíos,
+  Promociones, Spam y Otros. Las promociones y el spam los archivás con un toque (no se borran).
+- Con los mails de envíos arma la línea de seguimiento y te avisa por Telegram cuando llega.
+- Unas semanas antes de cada cumpleaños te propone recordarte el regalo 5 días antes.
+- Proyectos: pedile *"armá un proyecto para la despedida del gimnasio"* y te arma invitados,
+  compras y encargos para tachar.
+
+Opcional: `WEATHER_PLACE`, `WEATHER_LAT` y `WEATHER_LON` si querés el clima de otra ciudad.
+
 ## Seguridad
 
 - Mandar mails, archivar y crear o borrar eventos **siempre** te pide ✅ Aprobar / ❌ Rechazar.
