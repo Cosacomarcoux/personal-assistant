@@ -84,7 +84,12 @@ class WebApp:
                              web.get("/api/projects/{id}", self.api(self.project)),
                              web.post("/api/projects/{id}/items", self.api(self.project_add)),
                              web.post("/api/items/{id}/toggle", self.api(self.item_toggle)),
-                             web.post("/api/chat", self.api(self.chat))])
+                             web.post("/api/chat", self.api(self.chat)),
+                             web.get("/api/history", self.api(self.history)),
+                             web.get("/api/pending", self.api(self.pending)),
+                             web.get("/api/key", self.api(self.new_key)),
+                             web.get("/manifest.webmanifest", self.manifest),
+                             web.get(r"/icon-{size:\d+}.png", self.icon)])
         self.home = getattr(bot, "home", None) or home.Home(bot)
         self.runner: web.AppRunner | None = None
 
@@ -118,7 +123,37 @@ class WebApp:
 
     # ------------------------------------------------------ home panel
     async def home_page(self, request):
-        return web.FileResponse(HOME, headers={"Cache-Control": "no-cache"})
+        html = HOME.read_text(encoding="utf-8").replace("{{APP_NAME}}", self.config.assistant_name)
+        return web.Response(text=html, content_type="text/html", headers={"Cache-Control": "no-cache"})
+
+    async def manifest(self, request):
+        """Lets the phone install the panel as an app ("Add to Home Screen").
+        No start_url: the app opens the address it was installed from, link key included."""
+        name = self.config.assistant_name
+        return web.json_response({
+            "name": name, "short_name": name, "display": "standalone", "scope": "/",
+            "background_color": "#4F9BE0", "theme_color": "#4F9BE0",
+            "icons": [{"src": f"/icon-{s}.png", "sizes": f"{s}x{s}", "type": "image/png"} for s in (192, 512)]},
+            content_type="application/manifest+json")
+
+    async def icon(self, request):
+        if request.match_info["size"] not in ("180", "192", "512"):
+            return web.Response(status=404)
+        return web.FileResponse(HOME.with_name(f"icon-{request.match_info['size']}.png"),
+                                headers={"Cache-Control": "max-age=86400"})
+
+    async def history(self, request):
+        before = request.query.get("before", "")
+        return web.json_response({"messages": self.home.history(
+            int(request.query.get("limit", "50") or 50), int(before) if before.isdigit() else None)})
+
+    async def pending(self, request):
+        return web.json_response({"pending": self.home.pending()})
+
+    async def new_key(self, request):
+        """A fresh 30-day link key each visit, so the installed app keeps working."""
+        secret = self.bot.link_secret()
+        return web.json_response({"key": make_key(secret, self.bot.home_chat) if secret else ""})
 
     async def home_summary(self, request):
         return web.json_response(await self.home.summary())

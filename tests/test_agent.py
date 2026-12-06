@@ -1428,3 +1428,36 @@ def test_projects_skill_tools(tmp_path):
     p.project_update_item({"item_id": shown["items"][0]["id"], "done": True}, ctx)
     assert p.project_list({}, ctx)[0]["done"] == 1
     assert "No project" in p.project_add_items({"project": "boda", "items": []}, ctx)
+
+
+def test_web_chat_app(tmp_path, monkeypatch):
+    from aiohttp.test_utils import TestClient, TestServer
+    from assistant import web
+    bot, _ = _home_bot(tmp_path, monkeypatch)
+    bot.config.assistant_name = "Jarvis"
+    for role, text in [("user", "hola"), ("tools", "[]"), ("assistant", "¡Buenas!"),
+                       ("assistant", "(Desde el panel: archivaste 2 mail(s).)")]:
+        bot.db.add_message(7, role, text)
+    bot.db.execute("INSERT INTO pending_actions(chat_id, tool, args, summary) VALUES(7,'gmail_send','{}',"
+                   "'📧 Enviar mail\nPara: a@b.c\nAsunto: Hola')")
+    key = web.make_key(bot.link_secret(), 7)
+
+    async def run():
+        async with TestClient(TestServer(web.WebApp(bot).app)) as c:
+            page = await (await c.get("/home")).text()
+            assert "<title>Jarvis</title>" in page and 'rel="manifest"' in page
+            m = await (await c.get("/manifest.webmanifest")).json()
+            assert m["name"] == "Jarvis" and m["display"] == "standalone" and "start_url" not in m
+            assert (await c.get("/icon-180.png")).status == 200
+            assert (await c.get("/icon-999.png")).status == 404
+            assert (await c.get("/api/history")).status == 403
+            h = await (await c.get("/api/history", headers={"X-Key": key})).json()
+            assert [(x["role"], x["text"]) for x in h["messages"]] == [
+                ("user", "hola"), ("assistant", "¡Buenas!"), ("note", "archivaste 2 mail(s).")]
+            older = await (await c.get(f"/api/history?before={h['messages'][1]['id']}", headers={"X-Key": key})).json()
+            assert [x["text"] for x in older["messages"]] == ["hola"]
+            p = await (await c.get("/api/pending", headers={"X-Key": key})).json()
+            assert p["pending"][0]["title"] == "📧 Enviar mail" and "Asunto: Hola" in p["pending"][0]["detail"]
+            fresh = (await (await c.get("/api/key", headers={"X-Key": key})).json())["key"]
+            assert web.check_key(fresh, bot.link_secret(), 7)
+    asyncio.run(run())

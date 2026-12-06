@@ -3,7 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Inicio</title>
+<title>{{APP_NAME}}</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="{{APP_NAME}}">
+<meta name="theme-color" content="#4F9BE0">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -23,7 +30,7 @@ a{color:inherit}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(29,78,216,.35)}100%{box-shadow:0 0 0 10px rgba(29,78,216,0)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.cloud,.now-dot{animation:none!important}}
-main{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:20px 16px 110px}
+main{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px 110px}
 .top{display:flex;align-items:center;justify-content:space-between;min-height:44px;color:var(--ink)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700}
 .logo{width:34px;height:34px;border-radius:12px;background:var(--accent);color:var(--accentInk);display:flex;align-items:center;justify-content:center;font-weight:800}
@@ -57,7 +64,13 @@ h2{margin:28px 0 12px;font-size:13px;line-height:18px;font-weight:700;letter-spa
 .segs div{height:6px;border-radius:3px;background:var(--soft)}
 .segs div.on{background:var(--accent)}
 .bubble{border-radius:6px 20px 20px 20px;padding:14px 16px;font-size:15px;line-height:22px;font-weight:500;white-space:pre-wrap}
-.me{align-self:flex-end;max-width:85%;border-radius:20px 6px 20px 20px;background:var(--accent);color:var(--accentInk);padding:12px 16px;font-size:15px;line-height:22px}
+.me{align-self:flex-end;max-width:85%;border-radius:20px 6px 20px 20px;background:var(--accent);color:var(--accentInk);padding:12px 16px;font-size:15px;line-height:22px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bubble{overflow-wrap:anywhere}
+.bubble a,.me a{color:inherit;text-decoration:underline}
+.ts{font-size:11px;line-height:14px;opacity:.7;margin-top:4px;text-align:right}
+.recbar{flex:1;min-width:0;height:56px;padding:0 8px 0 18px;border-radius:28px;background:var(--card);border:1px solid var(--cardBorder);display:flex;align-items:center;gap:10px;color:var(--text);font-size:15px;font-weight:600}
+.recdot{width:10px;height:10px;border-radius:50%;background:#DC2626;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
 .composer{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,rgba(0,0,0,.06))}
 .composer form{max-width:480px;margin:0 auto;display:flex;gap:10px;align-items:center}
 .composer input{flex:1;min-width:0;height:56px;padding:0 18px;border-radius:28px;border:1px solid var(--cardBorder);background:var(--card);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:var(--text);font-size:15px}
@@ -98,7 +111,8 @@ h2{margin:28px 0 12px;font-size:13px;line-height:18px;font-weight:700;letter-spa
 <form id="chatform">
 <label for="msg" class="sr">Mensaje</label>
 <input id="msg" type="text" autocomplete="off" placeholder="Escribile o mandale un audio…">
-<a class="round" id="mic" href="/talk" aria-label="Hablar con voz"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg></a>
+<div class="recbar" id="recbar" hidden><span class="recdot" aria-hidden="true"></span><span id="rectime" style="flex:1">Grabando 0:00</span><button type="button" class="iconbtn" id="reccancel" aria-label="Cancelar el audio"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<button type="button" class="round" id="mic" aria-label="Grabar un audio"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg></button>
 <button class="round" id="send" type="submit" aria-label="Enviar" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
 </form>
 </div>
@@ -106,12 +120,24 @@ h2{margin:28px 0 12px;font-size:13px;line-height:18px;font-weight:700;letter-spa
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
-const key = new URLSearchParams(location.search).get("k") || "";
-const auth = tg && tg.initData ? { "X-Init-Data": tg.initData } : { "X-Key": key };
+const urlKey = new URLSearchParams(location.search).get("k") || "";
+let storedKey = "";
+try { storedKey = localStorage.getItem("panelKey") || ""; } catch (e) {}
+let key = storedKey || urlKey;
+const inTelegram = !!(tg && tg.initData);
+const auth = inTelegram ? { "X-Init-Data": tg.initData } : { "X-Key": key };
+const appName = document.title;
+async function renewKey() {
+  if (inTelegram) return;
+  try {
+    const d = await api("/api/key");
+    if (d.key) { key = d.key; auth["X-Key"] = d.key; localStorage.setItem("panelKey", d.key); }
+  } catch (e) {}
+}
 const $ = (id) => document.getElementById(id);
 const app = $("app");
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-if (key) $("mic").href = "/talk?k=" + encodeURIComponent(key);
+const talkUrl = () => (key && !inTelegram ? "/talk?k=" + encodeURIComponent(key) : "/talk");
 
 const I = {
   check: '<path d="M5 12l5 5 9-10"/>',
@@ -127,6 +153,7 @@ const I = {
   cloud: '<path d="M17.5 19H8a5 5 0 1 1 1.6-9.7A6 6 0 0 1 21 12.5 3.5 3.5 0 0 1 17.5 19z"/>',
   rain: '<path d="M16 13H8a4 4 0 1 1 1.3-7.8A5 5 0 0 1 19 8.5 3 3 0 0 1 16 13zM8 17l-1 3M12 17l-1 3M16 17l-1 3"/>',
   refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/>',
 };
 const svg = (name, size = 20, sw = 2) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${I[name] || ""}</svg>`;
 
@@ -171,7 +198,11 @@ function greeting() {
 
 // --------------------------------------------------------------- helpers
 async function api(path, opts = {}) {
-  const r = await fetch(path, { ...opts, headers: { ...auth, "Content-Type": "application/json" } });
+  let r = await fetch(path, { ...opts, headers: { ...auth, "Content-Type": "application/json" } });
+  if (r.status === 403 && !inTelegram && urlKey && auth["X-Key"] !== urlKey) {  // a stored key went stale
+    key = urlKey; auth["X-Key"] = urlKey;
+    r = await fetch(path, { ...opts, headers: { ...auth, "Content-Type": "application/json" } });
+  }
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || "Error " + r.status);
   return data;
@@ -183,6 +214,9 @@ function toast(text) {
   const t = $("toast"); t.textContent = text; t.style.display = "block";
   clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.style.display = "none"), 3500);
 }
+function linkify(text) {
+  return esc(text).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+}
 function errorBox(e) { return `<div class="err">${esc(e.message || e)}</div>`; }
 const back = `<a class="back" href="#/">${svg("back")}Inicio</a>`;
 
@@ -192,7 +226,8 @@ let chatLog = [];      // what was said in this visit: [{me, text}]
 let mailState = { filter: "imp", data: null, loading: false };
 let shipState = { sel: null, data: null };
 let projectCtx = null; // project open in the project view
-let pendingAsk = null;  // a question asked from the mail view, answered on the home view
+let pendingAsk = null;  // a message to send once the conversation view is open
+let chatState = { msgs: null, more: false, pending: [], local: [], thinking: false };
 
 // ------------------------------------------------------------- home view
 function actionCard(a) {
@@ -208,7 +243,7 @@ function renderHome() {
   const n = s.actions.length;
   const w = s.weather;
   let h = `<div class="top"><div class="brand"><div class="logo" aria-hidden="true">${esc((s.assistant || "J")[0])}</div><span>${esc(s.assistant)}</span></div>
-<div class="wx">${svg(weatherIcon(w), 18)}<span>${w ? esc(w.temp) + "° " : ""}${esc(s.place)}</span></div></div>
+<div style="display:flex;align-items:center;gap:6px"><div class="wx">${svg(weatherIcon(w), 18)}<span>${w ? esc(w.temp) + "° " : ""}${esc(s.place)}</span></div><a class="iconbtn" href="#/chat" aria-label="Abrir la charla" style="color:var(--ink)">${svg("chat", 22)}</a></div></div>
 <h1>${greeting()}, ${esc(s.name)}</h1>
 <p class="sub">${esc(s.date_label)} · ${n === 0 ? "todo al día" : n === 1 ? "1 cosa para resolver" : n + " cosas para resolver"}</p>`;
   if (n) h += `<h2>Para resolver</h2><div class="stack">${s.actions.map(actionCard).join("")}</div>`;
@@ -247,10 +282,8 @@ function renderHome() {
     h += `</div>`;
   }
   // conversation
-  h += `<div style="margin-top:28px" class="stack">`;
-  if (s.last_message && !chatLog.length) h += `<div class="small" style="color:var(--ink);font-weight:600">${esc(s.assistant)}${s.last_message.time ? " · " + esc(s.last_message.time) : ""}</div><div class="card bubble">${esc(s.last_message.text)}</div>`;
-  h += chatLog.map((m) => m.me ? `<div class="me">${esc(m.text)}</div>` : `<div class="card bubble">${m.text === null ? '<span class="spinner"></span> Pensando…' : esc(m.text)}</div>`).join("");
-  h += `</div>`;
+  if (s.last_message) h += `<div style="margin-top:28px"><div class="small" style="color:var(--ink);font-weight:600">${esc(s.assistant)}${s.last_message.time ? " · " + esc(s.last_message.time) : ""}</div><div class="card bubble" style="margin-top:6px">${linkify(s.last_message.text)}</div></div>`;
+  h += `<a class="link" style="color:var(--ink)" href="#/chat">Abrir la charla →</a>`;
   app.innerHTML = h;
   updateTaskCount();
 }
@@ -263,10 +296,7 @@ async function loadHome() {
   try {
     S = await api("/api/home");
     paintSky(S.weather);
-    if (route().view === "home") {
-      renderHome();
-      if (pendingAsk) { const t = pendingAsk; pendingAsk = null; ask(t); }
-    }
+    if (route().view === "home") renderHome();
     if (S.mail.connected) api("/api/mail?refresh=1").then((m) => {  // sort new mail in the background
       if (m.latest !== S.mail.latest) { mailState.data = m; loadHome(); }
     }).catch(() => {});
@@ -383,11 +413,144 @@ async function loadProject(id) {
   if (route().view === "proyecto") renderProject();
 }
 
+// ----------------------------------------------------------- chat view
+function renderChat() {
+  const c = chatState;
+  let h = `<div class="top">${back}<a class="link" style="color:var(--ink)" href="${talkUrl()}">Manos libres</a></div>
+<h1 style="margin-top:14px">${esc(appName)}</h1><p class="sub">La misma charla que en Telegram.</p>`;
+  if (!c.msgs) { app.innerHTML = h + `<p class="sub" style="margin-top:16px"><span class="spinner"></span></p>`; return; }
+  if (c.more) h += `<button class="btn ghost" style="width:100%;margin-top:16px" data-older="1">Ver mensajes anteriores</button>`;
+  h += `<div class="stack" style="margin-top:16px">`;
+  let day = "";
+  for (const m of c.msgs) {
+    if (m.day !== day) { day = m.day; h += `<div class="small" style="text-align:center;color:var(--ink);font-weight:700;margin:6px 0">${esc(m.day_label)}</div>`; }
+    if (m.role === "user") h += `<div class="me">${linkify(m.text)}<div class="ts">${esc(m.time)}</div></div>`;
+    else if (m.role === "note") h += `<div class="small" style="text-align:center;color:var(--ink)">${esc(m.text)}</div>`;
+    else h += `<div class="card bubble">${linkify(m.text)}<div class="ts">${esc(m.time)}</div></div>`;
+  }
+  if (!c.msgs.length && !c.local.length) h += `<div class="card"><div class="empty">Todavía no hablaron. Escribile o mandale un audio.</div></div>`;
+  for (const m of c.local) h += m.me ? `<div class="me">${esc(m.text)}</div>` : `<div class="card bubble">${esc(m.text)}</div>`;
+  if (c.thinking) h += `<div class="card bubble"><span class="spinner"></span> Pensando…</div>`;
+  h += c.pending.map((a) => `<div class="card"><div class="tag">${esc(a.tag)}</div><div class="t16">${esc(a.title)}</div>${a.detail ? `<div class="mut">${esc(a.detail)}</div>` : ""}<div class="btns"><button class="btn" data-act="approval" data-id="${a.id}" data-op="yes">Aprobar</button><button class="btn ghost" data-act="approval" data-id="${a.id}" data-op="no">Rechazar</button></div></div>`).join("");
+  h += `</div>`;
+  app.innerHTML = h;
+}
+const toBottom = () => window.scrollTo(0, document.body.scrollHeight);
+async function loadChat(scroll = true) {
+  try {
+    const [hist, pend] = await Promise.all([api("/api/history?limit=60"), api("/api/pending")]);
+    chatState.msgs = hist.messages; chatState.more = hist.messages.length === 60; chatState.pending = pend.pending;
+  } catch (e) { toast(e.message); chatState.msgs = chatState.msgs || []; }
+  if (route().view !== "chat") return;
+  renderChat();
+  if (scroll) toBottom();
+  if (pendingAsk) { const t = pendingAsk; pendingAsk = null; sendChat(t); }
+}
+async function loadOlder() {
+  const c = chatState;
+  if (!c.msgs || !c.msgs.length) return;
+  const before = document.body.scrollHeight;
+  try {
+    const older = (await api("/api/history?limit=60&before=" + c.msgs[0].id)).messages;
+    c.msgs = [...older, ...c.msgs]; c.more = older.length === 60;
+    renderChat();
+    window.scrollTo(0, document.body.scrollHeight - before);
+  } catch (e) { toast(e.message); }
+}
+async function sendChat(text) {
+  const c = chatState;
+  c.local.push({ me: true, text }); c.thinking = true;
+  renderChat(); toBottom();
+  try {
+    const res = await post("/api/chat", { text });
+    c.local = []; c.thinking = false;
+    if (res.pending) toast("Necesita tu aprobación: está acá abajo.");
+    await loadChat();
+  } catch (e) {
+    c.thinking = false; c.local.push({ me: false, text: "No pude contestar: " + e.message });
+    if (route().view === "chat") { renderChat(); toBottom(); }
+  }
+}
+
+// --------------------------------------------------------- voice notes
+let rec = null, actx = null;
+const REC_TYPE = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+function composerMode(recording) {
+  $("msg").hidden = recording; $("recbar").hidden = !recording;
+  $("send").hidden = true; $("mic").hidden = false;
+  $("mic").setAttribute("aria-label", recording ? "Enviar el audio" : "Grabar un audio");
+  $("mic").innerHTML = recording ? svg("check", 22, 3) : '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>';
+}
+async function micTap() {
+  if (rec) { stopRec(true); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { toast("Este navegador no puede grabar audio."); return; }
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    actx.resume();  // unlocked by this tap, so the spoken reply can play later
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    const recorder = new MediaRecorder(stream, REC_TYPE ? { mimeType: REC_TYPE } : undefined);
+    rec = { recorder, stream, chunks: [], started: Date.now(), send: true };
+    recorder.ondataavailable = (e) => e.data.size && rec && rec.chunks.push(e.data);
+    recorder.onstop = finishRec;
+    recorder.start();
+    rec.timer = setInterval(() => {
+      const secs = Math.floor((Date.now() - rec.started) / 1000);
+      $("rectime").textContent = `Grabando ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+      if (secs >= 120) stopRec(true);
+    }, 250);
+    composerMode(true);
+    if (route().view !== "chat") location.hash = "#/chat";
+  } catch (e) {
+    rec = null;
+    toast("No pude usar el micrófono. Revisá el permiso en Configuración.");
+  }
+}
+function stopRec(send) {
+  if (!rec) return;
+  rec.send = send;
+  clearInterval(rec.timer);
+  try { rec.recorder.stop(); } catch (e) { finishRec(); }
+}
+async function finishRec() {
+  const r = rec; rec = null;
+  if (!r) return;
+  r.stream.getTracks().forEach((t) => t.stop());
+  composerMode(false);
+  if (!r.send || !r.chunks.length) return;
+  const blob = new Blob(r.chunks, { type: r.recorder.mimeType || REC_TYPE || "audio/mp4" });
+  const c = chatState;
+  c.local = [{ me: true, text: "🎤 Audio" }]; c.thinking = true;
+  if (route().view === "chat" && c.msgs) { renderChat(); toBottom(); }
+  try {
+    const res = await fetch("/api/talk", { method: "POST", headers: { ...auth, "Content-Type": blob.type }, body: blob });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) throw new Error(data.error || "Error " + res.status);
+    c.local = []; c.thinking = false;
+    if (!data.heard) { toast("No escuché ninguna palabra."); }
+    await loadChat();
+    if (data.audio) playAudio(data.audio);
+  } catch (e) {
+    c.thinking = false; c.local.push({ me: false, text: "No pude escuchar el audio: " + e.message });
+    if (route().view === "chat") { renderChat(); toBottom(); }
+  }
+}
+async function playAudio(b64) {
+  try {
+    const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+    const buf = await actx.decodeAudioData(bytes.buffer);
+    const src = actx.createBufferSource();
+    src.buffer = buf; src.connect(actx.destination); src.start();
+  } catch (e) { toast("No pude reproducir la respuesta."); }
+}
+$("mic").addEventListener("click", micTap);
+$("reccancel").addEventListener("click", () => stopRec(false));
+
 // -------------------------------------------------------------- routing
 function route() {
   const parts = location.hash.replace(/^#\/?/, "").split("/");
   if (parts[0] === "correo") return { view: "correo" };
   if (parts[0] === "envios") return { view: "envios" };
+  if (parts[0] === "chat") return { view: "chat" };
   if (parts[0] === "proyecto" && parts[1]) return { view: "proyecto", id: parts[1] };
   return { view: "home" };
 }
@@ -396,7 +559,8 @@ function show() {
   chatLog = [];
   window.scrollTo(0, 0);
   $("msg").placeholder = r.view === "proyecto" ? "Pedile algo para este proyecto…" : "Escribile o mandale un audio…";
-  if (r.view === "correo") loadMail();
+  if (r.view === "chat") { chatState.local = []; renderChat(); loadChat(); }
+  else if (r.view === "correo") loadMail();
   else if (r.view === "envios") loadShips();
   else if (r.view === "proyecto") loadProject(r.id);
   else if (S) { renderHome(); loadHome(); } else loadHome();
@@ -408,8 +572,9 @@ if (tg && tg.BackButton) { try { tg.BackButton.onClick(() => (location.hash = "#
 // ---------------------------------------------------------------- chat
 async function ask(text) {
   const r = route();
-  const prompt = r.view === "proyecto" && projectCtx && projectCtx.title ? `En el proyecto "${projectCtx.title}": ${text}` : text;
-  if (r.view === "correo" || r.view === "envios") { pendingAsk = prompt; location.hash = "#/"; return; }
+  if (r.view === "chat") { sendChat(text); return; }
+  if (r.view !== "proyecto") { pendingAsk = text; location.hash = "#/chat"; return; }
+  const prompt = projectCtx && projectCtx.title ? `En el proyecto "${projectCtx.title}": ${text}` : text;
   chatLog.push({ me: true, text }, { me: false, text: null });
   const redraw = () => (route().view === "proyecto" ? renderProject() : S && renderHome());
   redraw();
@@ -427,6 +592,7 @@ async function ask(text) {
   else { const keep = chatLog; S = await api("/api/home").catch(() => S); chatLog = keep; renderHome(); }
 }
 $("msg").addEventListener("input", () => { const has = !!$("msg").value.trim(); $("send").hidden = !has; $("mic").hidden = has; });
+$("msg").addEventListener("focus", () => { if (route().view === "chat") setTimeout(toBottom, 300); });
 $("chatform").addEventListener("submit", (e) => {
   e.preventDefault();
   const text = $("msg").value.trim();
@@ -447,7 +613,10 @@ app.addEventListener("click", async (e) => {
       toast(r.message);
       if (d.act === "mail" && d.op === "yes") mailState.data = null;
     } catch (err) { toast(err.message); }
+    if (route().view === "chat") { loadChat(false); return; }
     const keep = chatLog; S = await api("/api/home").catch(() => S); chatLog = keep; renderHome();
+  } else if (d.older) {
+    loadOlder();
   } else if (d.ask) {
     ask(d.ask.replace(/&quot;/g, '"'));
   } else if (d.newproject) {
@@ -502,6 +671,7 @@ app.addEventListener("keydown", (e) => {
 
 paintSky(null);
 show();
+renewKey();
 setInterval(() => paintSky(S && S.weather), 60000);
 </script>
 </body>

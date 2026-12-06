@@ -106,6 +106,19 @@ Qué hace solo:
 - Proyectos: pedile *"armá un proyecto para la despedida del gimnasio"* y te arma invitados,
   compras y encargos para tachar.
 
+### Usarlo como app en el iPhone (sin Telegram)
+
+1. Mandale `/panel` a Jarvis y tocá **🌐 Abrir en el navegador**.
+2. Si se abre dentro de Telegram, tocá el ícono de la brújula para abrirlo en **Safari**.
+3. En Safari: botón **Compartir** → **Agregar a pantalla de inicio** → **Agregar**.
+
+Queda un ícono de Jarvis que abre a pantalla completa. Adentro tenés el chat (ícono del globito
+arriba a la derecha): la misma charla que en Telegram, con audios (tocá el micrófono, hablá y
+tocá ✓) y las aprobaciones con sus botones. El acceso se renueva solo cada vez que la abrís; si
+pasan 30 días sin abrirla, repetí estos pasos. No compartas ese link.
+
+Las notificaciones (resumen de la mañana, recordatorios, envíos) siguen llegando por Telegram.
+
 Opcional: `WEATHER_PLACE`, `WEATHER_LAT` y `WEATHER_LON` si querés el clima de otra ciudad.
 
 ## Seguridad

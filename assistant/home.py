@@ -340,6 +340,37 @@ class Home:
         self.bot.complete_task(task_id)
         return True
 
+    # ------------------------------------------------------------ chat
+    def history(self, limit: int = 50, before: int | None = None) -> list[dict]:
+        """The conversation (the same memory as Telegram), oldest first."""
+        sql = ("SELECT id, role, content, created_at FROM messages WHERE chat_id=? "
+               "AND role IN ('user','assistant')")
+        params: tuple = (self.bot.home_chat,)
+        if before:
+            sql += " AND id < ?"
+            params += (before,)
+        rows = self.db.query(sql + " ORDER BY id DESC LIMIT ?", params + (max(1, min(limit, 200)),))
+        out = []
+        for r in reversed(rows):
+            try:
+                when = datetime.fromisoformat(r["created_at"]).replace(tzinfo=timezone.utc).astimezone(self.tz)
+            except (TypeError, ValueError):
+                when = self.now()
+            text = r["content"] or ""
+            role = r["role"]
+            if role == "assistant" and (text.startswith("(Desde el panel:") or text.startswith("(Tarea #")):
+                role = "note"
+                text = text.strip("()").replace("Desde el panel: ", "")
+            out.append({"id": r["id"], "role": role, "text": text[:6000], "time": when.strftime("%H:%M"),
+                        "day": when.date().isoformat(),
+                        "day_label": "Hoy" if when.date() == self.now().date() else
+                        ("Ayer" if when.date() == self.now().date() - timedelta(days=1) else short_date(when.date()))})
+        return out
+
+    def pending(self) -> list[dict]:
+        return [a for a in self.actions({"counts": {c: 0 for c in CATEGORIES}, "latest": 0})
+                if a["kind"] == "approval"]
+
     # ------------------------------------------------------------ mail
     def mail_counts(self) -> dict:
         counts = {c: 0 for c in CATEGORIES}
