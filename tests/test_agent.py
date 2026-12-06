@@ -1579,7 +1579,7 @@ def test_lists_and_expenses_api(tmp_path, monkeypatch):
             g = await (await c.get("/api/expenses", headers=key)).json()
             assert g["enabled"] and g["total"] == "$ 57.500" and g["count"] == 3 and g["next"] is None
             assert [x["name"] for x in g["by"]] == ["Nafta", "Súper"] and g["by"][1]["amount"] == "$ 17.500"
-            assert "súper" in g["categories"]
+            assert "Súper" in g["categories"] and "Supermercado" in g["categories"] and g["categories"][-1] == "Otros"
             old = await (await c.get(f"/api/expenses?month={g['prev']}", headers=key)).json()
             assert old["count"] == 0 and old["next"] == g["month"]
             assert (await c.post(f"/api/expenses/{eid}/delete", headers=key)).status == 200
@@ -1625,3 +1625,50 @@ def test_gym_players_birthdays_on_home(tmp_path, monkeypatch):
     assert tb == {"items": [], "within": 14, "ok": False}
     s = asyncio.run(h.summary())
     assert s["team_birthdays"]["ok"] is False
+
+
+def test_expense_categories_spanish_and_custom(tmp_path, monkeypatch):
+    from aiohttp.test_utils import TestClient, TestServer
+    from assistant import web
+    from assistant.skills import admin
+    # A database from before, with English categories and a budget.
+    old = DB(tmp_path / "assistant.db")
+    old.executescript(admin.TABLES + "CREATE TABLE budgets (category TEXT PRIMARY KEY, monthly_limit REAL, currency TEXT);")
+    for cat in ("food", "Transport", "other", "Nafta"):
+        old.execute("INSERT INTO expenses(day, amount, currency, category) VALUES('2026-12-01', 100, 'ARS', ?)", (cat,))
+    old.execute("INSERT INTO budgets VALUES('food', 5000, 'ARS')")
+    bot, _ = _home_bot(tmp_path, monkeypatch)
+    db = bot.db
+    assert sorted(r["category"] for r in db.query("SELECT category FROM expenses")) == \
+        ["comida", "nafta", "otros", "transporte"]
+    assert db.query("SELECT category FROM budgets")[0]["category"] == "comida"
+    names = admin.category_names(db)
+    assert {"supermercado", "nafta", "comida", "otros"} <= set(names) and names[-1] == "otros"
+    assert not any(n in names for n in ("food", "other", "transport"))
+
+    # Jarvis: English or different accents land in the user's category; it sees the list.
+    ctx = NS(db=db, config=bot.config)
+    assert "'comida'" in admin.expense_add({"amount": 10, "category": "Food"}, ctx)
+    assert "'educación'" in admin.expense_add({"amount": 10, "category": "EDUCACION"}, ctx)
+    assert "'otros'" in admin.expense_add({"amount": 10}, ctx)
+    admin.expense_category_add({"name": "Hijas"}, ctx)
+    assert "hijas" in admin.category_names(db)
+    volatile = bot.agent.system_prompt()[1]["text"]
+    assert "expense categories:" in volatile and "hijas" in volatile and "supermercado" in volatile
+
+    signed = {"X-Init-Data": _signed_init_data("123:abc", 7)}
+
+    async def run():
+        async with TestClient(TestServer(web.WebApp(bot).app)) as c:
+            r = await (await c.post("/api/expense-categories", json={"name": "  Mascotas "}, headers=signed)).json()
+            assert r["name"] == "Mascotas" and "Mascotas" in r["categories"]
+            again = await (await c.post("/api/expense-categories", json={"name": "mascotas"}, headers=signed)).json()
+            assert again["categories"].count("Mascotas") == 1
+            assert (await c.post("/api/expense-categories", json={"name": " "}, headers=signed)).status == 400
+            await c.post("/api/expenses", json={"amount": 900, "category": "Mascotas"}, headers=signed)
+            gone = await (await c.post("/api/expense-categories/delete", json={"name": "Mascotas"}, headers=signed)).json()
+            assert gone["ok"] and "Mascotas" not in gone["categories"]
+            assert (await c.post("/api/expense-categories/delete", json={"name": "Otros"}, headers=signed)).status == 404
+            g = await (await c.get("/api/expenses", headers=signed)).json()
+            assert any(x["category"] == "Mascotas" for x in g["items"])   # the expense keeps its category
+    asyncio.run(run())

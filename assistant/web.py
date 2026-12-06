@@ -94,6 +94,8 @@ class WebApp:
                              web.get("/api/expenses", self.api(self.expenses)),
                              web.post("/api/expenses", self.api(self.expense_add)),
                              web.post("/api/expenses/{id}/delete", self.api(self.expense_delete)),
+                             web.post("/api/expense-categories", self.api(self.category_add)),
+                             web.post("/api/expense-categories/delete", self.api(self.category_delete)),
                              web.post("/api/chat", self.api(self.chat)),
                              web.get("/api/history", self.api(self.history)),
                              web.get("/api/pending", self.api(self.pending)),
@@ -257,6 +259,17 @@ class WebApp:
     async def expense_delete(self, request):
         ok = self.home.delete_expense(int(request.match_info["id"]))
         return web.json_response({"ok": ok}, status=200 if ok else 404)
+
+    async def category_add(self, request):
+        name = self.home.add_expense_category(str((await self.body(request)).get("name", "")))
+        if not name:
+            return web.json_response({"error": "Escribí un nombre para la categoría."}, status=400)
+        return web.json_response({"name": name, "categories": self.home.expense_categories()})
+
+    async def category_delete(self, request):
+        ok = self.home.delete_expense_category(str((await self.body(request)).get("name", "")))
+        return web.json_response({"ok": ok, "categories": self.home.expense_categories()},
+                                 status=200 if ok else 404)
 
     async def item_toggle(self, request):
         return web.json_response({"ok": self.home.toggle_item(int(request.match_info["id"]))})

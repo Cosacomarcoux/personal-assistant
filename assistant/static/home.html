@@ -114,6 +114,21 @@ body.chatting .composer{display:block}
 .toast{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10;max-width:calc(100% - 32px);background:#13233A;color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.2);display:none}
 .spinner{width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;display:inline-block;vertical-align:middle}
 .addrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accentInk)}
+.chip.add{border-style:dashed;color:var(--muted)}
+.chip .x{font-size:16px;line-height:1;opacity:.7}
+.card.slim{padding-top:14px;padding-bottom:12px}
+.bdays{margin-top:6px}
+.bday{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px;line-height:20px}
+.bday:first-child{border-top:0}
+.bn{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ba{margin-left:6px;font-weight:500;color:var(--muted);font-size:13px}
+.bd{flex:none;color:var(--muted);font-size:13px;font-weight:600}
+.bday.today .bd{color:var(--accent)}
+.bday.today .bn::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:middle;transform:translateY(-1px)}
+.linkbtn{border:0;background:none;padding:6px 0;font:inherit;font-size:13px;font-weight:700;color:var(--accent);cursor:pointer}
 .addrow input{flex:1 1 140px;min-width:0;height:44px;padding:0 14px;font-size:16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.7);color:#13233A}
 body.chatting .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -243,6 +258,7 @@ const back = `<a class="back" href="#/">${svg("back")}Inicio</a>`;
 
 // ---------------------------------------------------------------- state
 let S = null;          // last /api/home answer
+let homeUi = { teamOpen: false };
 let chatLog = [];      // what was said in this visit: [{me, text}]
 let mailState = { filter: "imp", data: null, loading: false };
 let shipState = { sel: null, data: null };
@@ -275,15 +291,15 @@ function renderHome() {
   const b = s.birthdays[0];
   h += `<div class="card" style="display:flex;flex-direction:column"><div class="label">Cumpleaños</div>${
     b ? `<div class="t15" style="margin-top:10px;font-weight:700">${esc(b.name)}</div><div class="small">${esc(b.label)}${b.relation ? " · " + esc(b.relation) : ""}</div>
-<button class="btn ghost" style="margin-top:auto;flex:none" data-ask="Dame 3 ideas de regalo para ${esc(b.name)}, cortitas.">Ideas de regalo</button>`
+<button class="linkbtn" style="margin-top:auto;align-self:flex-start;padding-top:10px" data-ask="Dame 3 ideas de regalo para ${esc(b.name)}, cortitas.">Ideas de regalo →</button>`
     : `<div class="small" style="margin-top:10px">Ninguno en los próximos 30 días.</div>`}</div></div>`;
-  // players' birthdays (HockeyVivo gym system)
+  // players' birthdays (HockeyVivo gym system): compact one-line rows
   const tb = s.team_birthdays;
-  if (tb) {
-    const shown = tb.items.slice(0, 6), more = tb.items.length - shown.length;
-    h += `<div class="card" style="margin-top:12px"><div class="label">Cumpleaños de jugadoras</div>${tb.items.length ? `<div class="small">Próximas 2 semanas</div>` : ""}`;
-    h += shown.length ? `<div class="stack" style="margin-top:10px;gap:12px">${shown.map((p) => `<div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><div style="min-width:0"><div class="t15" style="font-weight:700">${esc(p.name)}</div><div class="small">${p.turns ? "Cumple " + esc(p.turns) : ""}${p.turns && p.status && p.status !== "Vigente" ? " · " : ""}${p.status && p.status !== "Vigente" ? esc(p.status.toLowerCase()) : ""}</div></div><div class="small" style="flex:none;font-weight:700;color:${p.days === 0 ? "var(--accent)" : "var(--muted)"}">${esc(p.label)}</div></div>`).join("")}</div>${more > 0 ? `<div class="small" style="margin-top:10px">y ${more} más</div>` : ""}`
-      : `<div class="small" style="margin-top:10px">${tb.ok ? "Ninguna cumple en las próximas 2 semanas." : "No pude leer el sistema del gimnasio. Reviso de nuevo más tarde."}</div>`;
+  if (tb && (tb.items.length || !tb.ok)) {
+    const open = homeUi.teamOpen, shown = open ? tb.items : tb.items.slice(0, 3), more = tb.items.length - 3;
+    h += `<div class="card slim" style="margin-top:12px"><div class="label">Cumplen pronto · jugadoras</div>`;
+    h += tb.items.length ? `<div class="bdays">${shown.map((p) => `<div class="bday${p.days === 0 ? " today" : ""}"><span class="bn">${esc(p.name)}${p.turns ? `<span class="ba">${esc(p.turns)}</span>` : ""}</span><span class="bd">${esc(p.label)}</span></div>`).join("")}</div>${more > 0 ? `<button class="linkbtn" data-teamopen="1">${open ? "Ver menos" : `Ver ${more} más`}</button>` : ""}`
+      : `<div class="small" style="margin-top:6px">No pude leer el sistema del gimnasio. Reviso más tarde.</div>`;
     h += `</div>`;
   }
   // shipments
@@ -481,7 +497,20 @@ async function refreshProject(focusId) {
 }
 
 // ---------------------------------------------------------- gastos view
-let gastos = { month: "", data: null };
+let gastos = { month: "", data: null, cat: "", newCat: false, editCats: false };
+function catsHtml() {
+  const d = gastos.data, list = d.categories || [];
+  if (gastos.cat && !list.includes(gastos.cat)) gastos.cat = "";
+  let h = `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><div class="small" style="font-weight:600">Categoría</div><button class="linkbtn" data-editcats="1">${gastos.editCats ? "Listo" : "Editar"}</button></div>`;
+  h += `<div class="chips">${list.map((c) => gastos.editCats
+    ? (c === "Otros" ? "" : `<button class="chip" data-delcat="${esc(c)}" aria-label="Quitar la categoría ${esc(c)}">${esc(c)}<span class="x" aria-hidden="true">×</span></button>`)
+    : `<button class="chip" data-cat="${esc(c)}" aria-pressed="${gastos.cat === c}">${esc(c)}</button>`).join("")}${
+    gastos.editCats ? "" : `<button class="chip add" data-newcat="1" aria-expanded="${gastos.newCat}">+ Nueva</button>`}</div>`;
+  if (gastos.editCats) h += `<div class="small" style="margin-top:8px">Tocá una para quitarla de la lista. Los gastos que ya tiene no se borran.</div>`;
+  else if (gastos.newCat) h += `<div class="addrow"><label class="sr" for="gnewcat">Nombre de la categoría</label><input id="gnewcat" placeholder="Ej: Nafta" maxlength="40"><button class="btn" style="flex:none" data-savecat="1">Agregar</button></div>`;
+  return h;
+}
+function paintCats() { const b = $("gcatbox"); if (b) b.innerHTML = catsHtml(); }
 function renderGastos() {
   const d = gastos.data;
   let h = `<h1 style="margin-top:8px">Gastos</h1>`;
@@ -491,7 +520,7 @@ function renderGastos() {
   h += `<div class="card" style="margin-top:14px"><div class="label">Total</div><div style="margin-top:6px;font-size:32px;line-height:38px;font-weight:800;letter-spacing:-.02em">${esc(d.total)}</div><div class="small">${d.count === 1 ? "1 gasto" : d.count + " gastos"}</div>`;
   if (d.by.length) h += `<div class="stack" style="margin-top:14px;gap:14px">${d.by.map((c) => `<div><div style="display:flex;justify-content:space-between;font-size:14px;line-height:20px"><span style="font-weight:600">${esc(c.name)}</span><span style="font-weight:700">${esc(c.amount)}</span></div><div class="bar" style="margin-top:6px"><div style="width:${c.pct}%"></div></div></div>`).join("")}</div>`;
   h += `</div>`;
-  if (!d.next) h += `<div class="card" style="margin-top:12px"><div class="label">Anotar un gasto</div><div class="addrow"><label class="sr" for="gmonto">Monto</label><input id="gmonto" inputmode="decimal" placeholder="Monto" style="flex:1 1 110px"><label class="sr" for="gcat">Categoría</label><input id="gcat" list="gcats" placeholder="Categoría" style="flex:1 1 130px"><datalist id="gcats">${d.categories.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></div><div class="addrow"><label class="sr" for="gdesc">Descripción</label><input id="gdesc" placeholder="Descripción (opcional)"><button class="btn" style="flex:none" data-addexpense="1">Anotar</button></div></div>`;
+  if (!d.next) h += `<div class="card" style="margin-top:12px"><div class="label">Anotar un gasto</div><div class="addrow"><label class="sr" for="gmonto">Monto</label><input id="gmonto" inputmode="decimal" placeholder="Monto"></div><div id="gcatbox">${catsHtml()}</div><div class="addrow"><label class="sr" for="gdesc">Descripción</label><input id="gdesc" placeholder="Descripción (opcional)"><button class="btn" style="flex:none" data-addexpense="1">Anotar</button></div></div>`;
   h += `<h2>Detalle</h2><div class="card" style="padding:4px 8px 4px 16px">${d.items.map((x) => `<div class="erow"><div style="flex:1;min-width:0"><div class="t15" style="font-weight:600">${esc(x.description || x.category)}</div><div class="small">${x.description ? esc(x.category) + " · " : ""}${esc(x.day)}</div></div><div style="font-weight:700;font-size:15px">${esc(x.amount)}</div><button class="iconbtn" aria-label="Borrar gasto" data-delexpense="${x.id}">${svg("trash", 18)}</button></div>`).join("")
     || `<div class="small" style="padding:14px 0">No hay gastos en ${esc(d.label.toLowerCase())}.</div>`}</div>`;
   app.innerHTML = h;
@@ -653,8 +682,28 @@ app.addEventListener("click", async (e) => {
   } else if (d.addexpense) {
     const amount = $("gmonto").value.trim(); if (!amount) { $("gmonto").focus(); return; }
     el.disabled = true;
-    try { await post("/api/expenses", { amount, category: $("gcat").value.trim(), description: $("gdesc").value.trim() }); toast("Gasto anotado"); await loadGastos(); }
+    try { await post("/api/expenses", { amount, category: gastos.cat || "otros", description: $("gdesc").value.trim() }); toast("Gasto anotado"); gastos.cat = ""; gastos.newCat = false; await loadGastos(); }
     catch (err) { toast(err.message); el.disabled = false; }
+  } else if (d.teamopen) {
+    homeUi.teamOpen = !homeUi.teamOpen; renderHome();
+  } else if (d.cat !== undefined) {
+    gastos.cat = gastos.cat === d.cat ? "" : d.cat;
+    app.querySelectorAll("[data-cat]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cat === gastos.cat)));
+  } else if (d.newcat) {
+    gastos.newCat = !gastos.newCat; paintCats(); if (gastos.newCat) $("gnewcat").focus();
+  } else if (d.savecat) {
+    const v = $("gnewcat").value.trim(); if (!v) { $("gnewcat").focus(); return; }
+    try {
+      const r = await post("/api/expense-categories", { name: v });
+      gastos.data.categories = r.categories; gastos.cat = r.name; gastos.newCat = false; paintCats(); toast(`Categoría ${r.name} lista`);
+    } catch (err) { toast(err.message); }
+  } else if (d.editcats) {
+    gastos.editCats = !gastos.editCats; gastos.newCat = false; paintCats();
+  } else if (d.delcat) {
+    try {
+      const r = await post("/api/expense-categories/delete", { name: d.delcat });
+      gastos.data.categories = r.categories; paintCats(); toast(`Quitaste ${d.delcat}`);
+    } catch (err) { toast(err.message); }
   } else if (d.delexpense) {
     try { await post(`/api/expenses/${d.delexpense}/delete`); toast("Gasto borrado"); loadGastos(); } catch (err) { toast(err.message); }
   } else if (d.filter) {

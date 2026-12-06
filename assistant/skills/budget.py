@@ -15,11 +15,19 @@ CREATE TABLE IF NOT EXISTS savings_goals (
 """
 
 
+def _category(ctx, name: str) -> str:
+    try:
+        from .admin import clean_category
+        return clean_category(ctx.db, name)
+    except Exception:  # expense categories not set up
+        return name.lower()
+
+
 def budget_set(a, ctx):
     ctx.db.execute("INSERT INTO budgets(category, monthly_limit, currency) VALUES(?,?,?) "
                    "ON CONFLICT(category) DO UPDATE SET monthly_limit=excluded.monthly_limit, "
                    "currency=excluded.currency",
-                   (a["category"].lower(), float(a["monthly_limit"]), a.get("currency") or ctx.config.currency))
+                   (_category(ctx, a["category"]), float(a["monthly_limit"]), a.get("currency") or ctx.config.currency))
     return f"Budget for {a['category']}: {a['monthly_limit']} {a.get('currency') or ctx.config.currency}/month."
 
 

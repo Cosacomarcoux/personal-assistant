@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from . import google_auth
+from .skills import admin as cats
 from .skills import projects as proj
 from .skills.base import ToolContext
 from .skills.people import days_until_birthday
@@ -227,8 +228,7 @@ class Home:
                           "category": (r["category"] or "otros").capitalize(), "description": r["description"] or ""})
         prev = f"{y - 1:04d}-12" if m == 1 else f"{y:04d}-{m - 1:02d}"
         nxt = f"{y + 1:04d}-01" if m == 12 else f"{y:04d}-{m + 1:02d}"
-        cats = [r["c"] for r in self.db.query("SELECT LOWER(category) AS c, COUNT(*) AS n FROM expenses "
-                                              "WHERE category != '' GROUP BY LOWER(category) ORDER BY n DESC LIMIT 12")]
+        cats = self.expense_categories()
         return {"enabled": True, "month": key, "label": f"{MONTHS[m - 1].capitalize()} {y}",
                 "total": self.money(total), "count": len(rows),
                 "by": [{"name": c.capitalize(), "amount": self.money(v), "pct": round(100 * v / biggest)}
@@ -258,12 +258,37 @@ class Home:
         n = self.parse_amount(amount)
         if n is None:
             return None
-        cat = (category or "otros").strip().lower()[:40] or "otros"
+        if self.has("expense_categories"):
+            cat = cats.clean_category(self.db, category)
+            cats.add_category(self.db, cat)
+        else:
+            cat = (category or "otros").strip().lower()[:40] or "otros"
         eid = self.db.execute("INSERT INTO expenses(day, amount, currency, category, description) VALUES(?,?,?,?,?)",
                               (self.now().date().isoformat(), n, self.config.currency, cat, description.strip()[:120]))
         self.note(f"💸 Gasto anotado desde el panel: {self.money(n)} en {cat}"
                   + (f" ({description.strip()[:60]})" if description.strip() else "") + ".")
         return eid
+
+    def expense_categories(self) -> list[str]:
+        if not self.has("expense_categories"):
+            return []
+        return [c.capitalize() for c in cats.category_names(self.db)]
+
+    def add_expense_category(self, name: str) -> str | None:
+        if not self.has("expense_categories"):
+            return None
+        added = cats.add_category(self.db, name)
+        return added.capitalize() if added else None
+
+    def delete_expense_category(self, name: str) -> bool:
+        """Takes it off the list; expenses already in it keep their category."""
+        if not self.has("expense_categories"):
+            return False
+        name = cats.clean_category(self.db, name)
+        if name == "otros" or name not in cats.category_names(self.db):
+            return False
+        self.db.execute("DELETE FROM expense_categories WHERE name=?", (name,))
+        return True
 
     def delete_expense(self, eid: int) -> bool:
         if not self.has("expenses"):

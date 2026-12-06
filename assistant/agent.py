@@ -92,6 +92,14 @@ Rules:
 
 {self.config.extra_instructions}""".strip()
         volatile = f"Current date and time: {now:%A %d %B %Y, %H:%M} ({self.config.timezone})."
+        if "expense_add" in self.tools:
+            try:
+                from .skills.admin import category_names
+                cats = category_names(self.db)
+            except Exception:
+                cats = []
+            if cats:
+                volatile += "\nThe user's expense categories: " + ", ".join(cats) + "."
         if spoken:
             volatile += ("\nThe user sent a voice message and your reply will be read aloud. "
                          "Answer in 1-3 short, natural sentences. No lists, links or emojis. "
