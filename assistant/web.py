@@ -85,6 +85,15 @@ class WebApp:
                              web.get("/api/projects/{id}", self.api(self.project)),
                              web.post("/api/projects/{id}/items", self.api(self.project_add)),
                              web.post("/api/items/{id}/toggle", self.api(self.item_toggle)),
+                             web.post("/api/items/{id}", self.api(self.item_update)),
+                             web.post("/api/items/{id}/delete", self.api(self.item_delete)),
+                             web.get("/api/projects", self.api(self.project_list)),
+                             web.post("/api/projects", self.api(self.project_create)),
+                             web.post("/api/projects/{id}", self.api(self.project_rename)),
+                             web.post("/api/projects/{id}/delete", self.api(self.project_delete)),
+                             web.get("/api/expenses", self.api(self.expenses)),
+                             web.post("/api/expenses", self.api(self.expense_add)),
+                             web.post("/api/expenses/{id}/delete", self.api(self.expense_delete)),
                              web.post("/api/chat", self.api(self.chat)),
                              web.get("/api/history", self.api(self.history)),
                              web.get("/api/pending", self.api(self.pending)),
@@ -202,9 +211,52 @@ class WebApp:
     async def project_add(self, request):
         b = await self.body(request)
         text = str(b.get("text", "")).strip()[:200]
-        ok = bool(text) and self.home.add_item(int(request.match_info["id"]), str(b.get("list", "compras")),
+        ok = bool(text) and self.home.add_item(int(request.match_info["id"]), str(b.get("list") or "tareas"),
                                                text, str(b.get("who", ""))[:60])
         return web.json_response({"ok": ok}, status=200 if ok else 400)
+
+    async def item_update(self, request):
+        b = await self.body(request)
+        ok = self.home.update_item(int(request.match_info["id"]),
+                                   text=str(b["text"]) if "text" in b else None,
+                                   who=str(b["who"]) if "who" in b else None)
+        return web.json_response({"ok": ok}, status=200 if ok else 400)
+
+    async def item_delete(self, request):
+        ok = self.home.delete_item(int(request.match_info["id"]))
+        return web.json_response({"ok": ok}, status=200 if ok else 404)
+
+    async def project_list(self, request):
+        return web.json_response({"projects": self.home.projects()})
+
+    async def project_create(self, request):
+        title = str((await self.body(request)).get("title", "")).strip()
+        if not title:
+            return web.json_response({"error": "Poné un título."}, status=400)
+        return web.json_response({"id": self.home.create_project(title)})
+
+    async def project_rename(self, request):
+        ok = self.home.rename_project(int(request.match_info["id"]),
+                                      str((await self.body(request)).get("title", "")))
+        return web.json_response({"ok": ok}, status=200 if ok else 400)
+
+    async def project_delete(self, request):
+        ok = self.home.delete_project(int(request.match_info["id"]))
+        return web.json_response({"ok": ok}, status=200 if ok else 404)
+
+    async def expenses(self, request):
+        return web.json_response(self.home.expenses_month(request.query.get("month")))
+
+    async def expense_add(self, request):
+        b = await self.body(request)
+        eid = self.home.add_expense(b.get("amount"), str(b.get("category", "")), str(b.get("description", "")))
+        if eid is None:
+            return web.json_response({"error": "Poné un monto válido, por ejemplo 15000."}, status=400)
+        return web.json_response({"id": eid})
+
+    async def expense_delete(self, request):
+        ok = self.home.delete_expense(int(request.match_info["id"]))
+        return web.json_response({"ok": ok}, status=200 if ok else 404)
 
     async def item_toggle(self, request):
         return web.json_response({"ok": self.home.toggle_item(int(request.match_info["id"]))})

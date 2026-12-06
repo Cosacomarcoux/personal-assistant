@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--base:#EAF3FB;--sky:linear-gradient(180deg,#4F9BE0 0%,#8EC2EE 30%,#CFE4F6 65%,#EAF3FB 100%);--orb:radial-gradient(circle,#FFF7DA 0%,rgba(255,238,175,.55) 38%,rgba(255,238,175,0) 70%);--cloud:rgba(255,255,255,.8);--ink:#0B2540;--text:#13233A;--muted:#4A5B70;--card:rgba(255,255,255,.74);--cardBorder:rgba(255,255,255,.9);--line:rgba(19,35,58,.22);--accent:#1D4ED8;--accentInk:#fff;--soft:rgba(29,78,216,.12);--note:#123C9C}
+:root{--bar:rgba(255,255,255,.9);--base:#EAF3FB;--sky:linear-gradient(180deg,#4F9BE0 0%,#8EC2EE 30%,#CFE4F6 65%,#EAF3FB 100%);--orb:radial-gradient(circle,#FFF7DA 0%,rgba(255,238,175,.55) 38%,rgba(255,238,175,0) 70%);--cloud:rgba(255,255,255,.8);--ink:#0B2540;--text:#13233A;--muted:#4A5B70;--card:rgba(255,255,255,.74);--cardBorder:rgba(255,255,255,.9);--line:rgba(19,35,58,.22);--accent:#1D4ED8;--accentInk:#fff;--soft:rgba(29,78,216,.12);--note:#123C9C}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;min-height:100%}
@@ -31,7 +31,8 @@ a{color:inherit}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(29,78,216,.35)}100%{box-shadow:0 0 0 10px rgba(29,78,216,0)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.cloud,.now-dot{animation:none!important}}
-main{position:relative;z-index:1;overflow-wrap:anywhere;max-width:480px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px 110px}
+main{position:relative;z-index:1;overflow-wrap:anywhere;max-width:480px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+body.chatting main{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
 .top{display:flex;align-items:center;justify-content:space-between;min-height:44px;color:var(--ink)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700}
 .logo{width:34px;height:34px;border-radius:12px;background:var(--accent);color:var(--accentInk);display:flex;align-items:center;justify-content:center;font-weight:800}
@@ -69,7 +70,23 @@ h2{margin:28px 0 12px;font-size:13px;line-height:18px;font-weight:700;letter-spa
 .bubble{overflow-wrap:anywhere}
 .bubble a,.me a{color:inherit;text-decoration:underline}
 .ts{font-size:11px;line-height:14px;opacity:.7;margin-top:4px;text-align:right}
-.composer{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,rgba(0,0,0,.06))}
+.composer{display:none;position:fixed;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));z-index:5;padding:10px 16px}
+body.chatting .composer{display:block}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;gap:4px;padding:6px 12px calc(6px + env(safe-area-inset-bottom));background:var(--bar);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);border-top:1px solid var(--cardBorder)}
+.tabbar a{flex:1;max-width:96px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;line-height:13px;font-weight:600;color:var(--muted);text-decoration:none}
+.tabbar .tabico{width:56px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;transition:background .2s}
+.tabbar a[aria-current=page]{color:var(--accent)}
+.tabbar a[aria-current=page] .tabico{background:var(--soft)}
+.item{display:flex;align-items:center;gap:10px;min-height:48px}
+.item input[type=checkbox]{flex:none;width:22px;height:22px;margin:0;accent-color:var(--accent);cursor:pointer}
+.itemtext{flex:1;min-width:0;text-align:left;background:none;border:0;padding:12px 0;color:var(--text);font-size:15px;line-height:20px;cursor:text}
+.item.done .itemtext{text-decoration:line-through;opacity:.55}
+.edit{flex:1;min-width:0;height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;font-size:16px;background:rgba(255,255,255,.85);color:#13233A}
+.month{display:flex;align-items:center;justify-content:space-between;margin-top:14px;color:var(--ink);font-weight:700;font-size:17px}
+.month .iconbtn{color:var(--ink)}
+.month .iconbtn:disabled{opacity:.3;cursor:default}
+.erow{display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid var(--line)}
+.erow:last-child{border-bottom:0}
 .composer form{max-width:480px;margin:0 auto;display:flex;gap:10px;align-items:center}
 .composer input{flex:1;min-width:0;height:56px;padding:0 18px;border-radius:28px;border:1px solid var(--cardBorder);background:var(--card);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:var(--text);font-size:16px}
 .composer input::placeholder{color:var(--muted)}
@@ -94,10 +111,11 @@ h2{margin:28px 0 12px;font-size:13px;line-height:18px;font-weight:700;letter-spa
 .tl .seg.done{background:var(--accent)}
 .tl .info{padding-bottom:18px;min-width:0}
 .empty{font-size:15px;line-height:22px;color:var(--muted)}
-.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:10;max-width:calc(100% - 32px);background:#13233A;color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.2);display:none}
+.toast{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10;max-width:calc(100% - 32px);background:#13233A;color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.2);display:none}
 .spinner{width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;display:inline-block;vertical-align:middle}
 .addrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .addrow input{flex:1 1 140px;min-width:0;height:44px;padding:0 14px;font-size:16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.7);color:#13233A}
+body.chatting .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .err{background:#FDE2DE;color:#8A1C0F;border-radius:14px;padding:12px 14px;font-size:14px;font-weight:600;margin-top:16px}
 </style>
@@ -112,6 +130,12 @@ h2{margin:28px 0 12px;font-size:13px;line-height:18px;font-weight:700;letter-spa
 <button class="round" id="send" type="submit" aria-label="Enviar"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
 </form>
 </div>
+<nav class="tabbar" aria-label="Secciones">
+<a href="#/" data-tab="home"><span class="tabico"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span>Inicio</a>
+<a href="#/chat" data-tab="chat"><span class="tabico"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg></span>Chat</a>
+<a href="#/proyectos" data-tab="proyectos"><span class="tabico"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg></span>Proyectos</a>
+<a href="#/gastos" data-tab="gastos"><span class="tabico"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 9.5v.01M18 15.5v.01"/></svg></span>Gastos</a>
+</nav>
 <div class="toast" id="toast" role="status"></div>
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
@@ -149,15 +173,17 @@ const I = {
   rain: '<path d="M16 13H8a4 4 0 1 1 1.3-7.8A5 5 0 0 1 19 8.5 3 3 0 0 1 16 13zM8 17l-1 3M12 17l-1 3M16 17l-1 3"/>',
   refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
   chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  pencil: '<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
 };
 const svg = (name, size = 20, sw = 2) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${I[name] || ""}</svg>`;
 
 // ------------------------------------------------------------- the sky
 const THEMES = {
-  dia: { base: "#EAF3FB", sky: "linear-gradient(180deg,#4F9BE0 0%,#8EC2EE 30%,#CFE4F6 65%,#EAF3FB 100%)", orb: "radial-gradient(circle,#FFF7DA 0%,rgba(255,238,175,.55) 38%,rgba(255,238,175,0) 70%)", cloud: "rgba(255,255,255,.8)", ink: "#0B2540", text: "#13233A", muted: "#4A5B70", card: "rgba(255,255,255,.74)", cardBorder: "rgba(255,255,255,.9)", line: "rgba(19,35,58,.22)", accent: "#1D4ED8", accentInk: "#fff", soft: "rgba(29,78,216,.12)", note: "#123C9C" },
-  nublado: { base: "#EBEFF3", sky: "linear-gradient(180deg,#7890A8 0%,#A6B7C8 35%,#D3DCE5 70%,#EBEFF3 100%)", orb: "none", cloud: "rgba(255,255,255,.65)", ink: "#0E2236", text: "#13233A", muted: "#465567", card: "rgba(255,255,255,.76)", cardBorder: "rgba(255,255,255,.9)", line: "rgba(19,35,58,.22)", accent: "#1D4ED8", accentInk: "#fff", soft: "rgba(29,78,216,.12)", note: "#123C9C" },
-  atardecer: { base: "#F9DDB4", sky: "linear-gradient(180deg,#2B356F 0%,#7A4F86 22%,#E0805A 48%,#F4B77E 72%,#F9DDB4 100%)", orb: "radial-gradient(circle,#FFE3B0 0%,rgba(255,170,110,.6) 38%,rgba(255,170,110,0) 70%)", cloud: "rgba(255,214,190,.55)", ink: "#FFFFFF", text: "#2A1A10", muted: "#6B4A36", card: "rgba(255,247,238,.82)", cardBorder: "rgba(255,255,255,.75)", line: "rgba(42,26,16,.25)", accent: "#C2410C", accentInk: "#fff", soft: "rgba(194,65,12,.13)", note: "#8A2F08" },
-  noche: { base: "#343A8A", sky: "linear-gradient(180deg,#060A22 0%,#121A4A 40%,#252B70 75%,#343A8A 100%)", orb: "radial-gradient(circle,#F1F3FF 0%,rgba(190,200,255,.35) 30%,rgba(190,200,255,0) 62%)", cloud: "rgba(160,170,230,.14)", ink: "#FFFFFF", text: "#EEF1FF", muted: "#B4BCE6", card: "rgba(22,27,70,.66)", cardBorder: "rgba(255,255,255,.14)", line: "rgba(238,241,255,.3)", accent: "#9DB2FF", accentInk: "#0B1030", soft: "rgba(157,178,255,.16)", note: "#C9D4FF" },
+  dia: { bar: "rgba(255,255,255,.9)", base: "#EAF3FB", sky: "linear-gradient(180deg,#4F9BE0 0%,#8EC2EE 30%,#CFE4F6 65%,#EAF3FB 100%)", orb: "radial-gradient(circle,#FFF7DA 0%,rgba(255,238,175,.55) 38%,rgba(255,238,175,0) 70%)", cloud: "rgba(255,255,255,.8)", ink: "#0B2540", text: "#13233A", muted: "#4A5B70", card: "rgba(255,255,255,.74)", cardBorder: "rgba(255,255,255,.9)", line: "rgba(19,35,58,.22)", accent: "#1D4ED8", accentInk: "#fff", soft: "rgba(29,78,216,.12)", note: "#123C9C" },
+  nublado: { bar: "rgba(255,255,255,.9)", base: "#EBEFF3", sky: "linear-gradient(180deg,#7890A8 0%,#A6B7C8 35%,#D3DCE5 70%,#EBEFF3 100%)", orb: "none", cloud: "rgba(255,255,255,.65)", ink: "#0E2236", text: "#13233A", muted: "#465567", card: "rgba(255,255,255,.76)", cardBorder: "rgba(255,255,255,.9)", line: "rgba(19,35,58,.22)", accent: "#1D4ED8", accentInk: "#fff", soft: "rgba(29,78,216,.12)", note: "#123C9C" },
+  atardecer: { bar: "rgba(255,247,238,.93)", base: "#F9DDB4", sky: "linear-gradient(180deg,#2B356F 0%,#7A4F86 22%,#E0805A 48%,#F4B77E 72%,#F9DDB4 100%)", orb: "radial-gradient(circle,#FFE3B0 0%,rgba(255,170,110,.6) 38%,rgba(255,170,110,0) 70%)", cloud: "rgba(255,214,190,.55)", ink: "#FFFFFF", text: "#2A1A10", muted: "#6B4A36", card: "rgba(255,247,238,.82)", cardBorder: "rgba(255,255,255,.75)", line: "rgba(42,26,16,.25)", accent: "#C2410C", accentInk: "#fff", soft: "rgba(194,65,12,.13)", note: "#8A2F08" },
+  noche: { bar: "rgba(14,18,52,.92)", base: "#343A8A", sky: "linear-gradient(180deg,#060A22 0%,#121A4A 40%,#252B70 75%,#343A8A 100%)", orb: "radial-gradient(circle,#F1F3FF 0%,rgba(190,200,255,.35) 30%,rgba(190,200,255,0) 62%)", cloud: "rgba(160,170,230,.14)", ink: "#FFFFFF", text: "#EEF1FF", muted: "#B4BCE6", card: "rgba(22,27,70,.66)", cardBorder: "rgba(255,255,255,.14)", line: "rgba(238,241,255,.3)", accent: "#9DB2FF", accentInk: "#0B1030", soft: "rgba(157,178,255,.16)", note: "#C9D4FF" },
 };
 let themeName = "";
 function paintSky(weather) {
@@ -238,7 +264,7 @@ function renderHome() {
   const n = s.actions.length;
   const w = s.weather;
   let h = `<div class="top"><div class="brand"><div class="logo" aria-hidden="true">${esc((s.assistant || "J")[0])}</div><span>${esc(s.assistant)}</span></div>
-<div style="display:flex;align-items:center;gap:6px"><div class="wx">${svg(weatherIcon(w), 18)}<span>${w ? esc(w.temp) + "° " : ""}${esc(s.place)}</span></div><a class="iconbtn" href="#/chat" aria-label="Abrir la charla" style="color:var(--ink)">${svg("chat", 22)}</a></div></div>
+<div style="display:flex;align-items:center;gap:6px"><div class="wx">${svg(weatherIcon(w), 18)}<span>${w ? esc(w.temp) + "° " : ""}${esc(s.place)}</span></div></div></div>
 <h1>${greeting()}, ${esc(s.name)}</h1>
 <p class="sub">${esc(s.date_label)} · ${n === 0 ? "todo al día" : n === 1 ? "1 cosa para resolver" : n + " cosas para resolver"}</p>`;
   if (n) h += `<h2>Para resolver</h2><div class="stack">${s.actions.map(actionCard).join("")}</div>`;
@@ -260,10 +286,10 @@ function renderHome() {
   }
   // projects
   h += `<div class="card" style="margin-top:12px"><div class="label">Proyectos</div>`;
-  h += s.projects.map((p) => `<a href="#/proyecto/${p.id}" style="margin-top:10px;display:flex;align-items:center;gap:12px;min-height:56px;text-decoration:none"><div style="flex:1;min-width:0"><div class="t16">${esc(p.title)}</div><div class="small">${p.done} de ${p.total} listos</div><div class="bar" style="height:6px;margin-top:8px"><div style="width:${p.total ? Math.round((100 * p.done) / p.total) : 0}%"></div></div></div>${svg("chev")}</a>`).join("")
-    || `<div class="small" style="margin-top:10px">Pedile uno, por ejemplo: "armá un proyecto para la despedida del gimnasio".</div>`;
-  h += `<button class="btn ghost dash" data-newproject="1">+ Nuevo proyecto</button>
-<div class="addrow" id="newproject" hidden><label for="np" class="sr">Nombre del proyecto</label><input id="np" placeholder="Ej: despedida del gimnasio"><button class="btn" style="flex:none" data-createproject="1">Crear</button></div></div>`;
+  h += s.projects.map((p) => `<a href="#/proyecto/${p.id}" style="margin-top:10px;display:flex;align-items:center;gap:12px;min-height:56px;text-decoration:none"><div style="flex:1;min-width:0"><div class="t16">${esc(p.title)}</div><div class="small">${p.total ? `${p.done} de ${p.total} hechas` : "Vacía"}</div><div class="bar" style="height:6px;margin-top:8px"><div style="width:${p.total ? Math.round((100 * p.done) / p.total) : 0}%"></div></div></div>${svg("chev")}</a>`).join("")
+    || `<div class="small" style="margin-top:10px">Todavía no tenés listas.</div>`;
+  h += `<div class="addrow" style="margin-top:12px"><label for="np" class="sr">Título de la nueva lista</label><input id="np" placeholder="Nueva lista: título"><button class="btn" style="flex:none" data-createlist="np">Crear</button></div>
+${s.projects.length ? `<a class="link" href="#/proyectos">Ver todas →</a>` : ""}</div>`;
   // tasks
   h += `<div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="label">Pendientes</div><div class="small" style="font-weight:600" id="taskcount"></div></div><div style="margin-top:6px">${
     s.tasks.length ? s.tasks.map((t) => `<label class="check${t.done ? " done" : ""}"><input type="checkbox" data-task="${t.id}"${t.done ? " checked" : ""}><span class="t15" style="font-weight:500">${esc(t.title)}</span></label>`).join("")
@@ -273,8 +299,8 @@ function renderHome() {
   if (ex) {
     h += `<div class="card" style="margin-top:12px"><div class="label">Gastos de ${esc(ex.month)}</div>`;
     h += ex.by.length ? `<div style="margin-top:8px;font-size:32px;line-height:38px;font-weight:800;letter-spacing:-.02em">${esc(ex.total)}</div><div class="small">Lo que anotaste con ${esc(s.assistant)}</div><div class="stack" style="margin-top:14px;gap:14px">${ex.by.map((c) => `<div><div style="display:flex;justify-content:space-between;font-size:14px;line-height:20px"><span style="font-weight:600">${esc(c.name)}</span><span style="font-weight:700">${esc(c.amount)}</span></div><div class="bar" style="margin-top:6px"><div style="width:${c.pct}%"></div></div></div>`).join("")}</div>`
-      : `<div class="small" style="margin-top:10px">Todavía no anotaste gastos este mes. Decile: "gasté 15.000 en el súper".</div>`;
-    h += `</div>`;
+      : `<div class="small" style="margin-top:10px">Todavía no anotaste gastos este mes.</div>`;
+    h += `<a class="link" href="#/gastos">Ver gastos →</a></div>`;
   }
   // conversation
   if (s.last_message) h += `<div style="margin-top:28px"><div class="small" style="color:var(--ink);font-weight:600">${esc(s.assistant)}${s.last_message.time ? " · " + esc(s.last_message.time) : ""}</div><div class="card bubble" style="margin-top:6px">${linkify(s.last_message.text)}</div></div>`;
@@ -378,34 +404,94 @@ async function loadShips() {
   if (route().view === "envios") renderShips();
 }
 
-// ---------------------------------------------------------- project view
-const LIST_NAMES = { invitados: "Invitados", compras: "Compras", encargos: "Encargos" };
+// ------------------------------------------------------- projects views
+let projState = { list: null };
+let editItem = null, renaming = false, delArmed = false;
+const pct = (d, t) => (t ? Math.round((100 * d) / t) : 0);
+function renderProjects() {
+  const list = projState.list;
+  let h = `<h1 style="margin-top:8px">Proyectos</h1><p class="sub">${list ? (list.length === 1 ? "1 lista" : list.length + " listas") : "&nbsp;"}</p>`;
+  h += `<div class="card" style="margin-top:18px"><div class="label">Nueva lista</div><div class="addrow"><label for="newlist" class="sr">Título de la nueva lista</label><input id="newlist" placeholder="Ej: Mudanza"><button class="btn" style="flex:none" data-createlist="newlist">Crear</button></div></div>`;
+  if (!list) { app.innerHTML = h + `<p class="sub" style="margin-top:16px"><span class="spinner"></span></p>`; return; }
+  h += `<div class="stack" style="margin-top:12px">${list.map((p) => `<a class="card" href="#/proyecto/${p.id}" style="display:flex;align-items:center;gap:12px;text-decoration:none"><div style="flex:1;min-width:0"><div class="t16">${esc(p.title)}</div><div class="small">${p.total ? `${p.done} de ${p.total} hechas` : "Vacía"}</div><div class="bar" style="height:6px;margin-top:8px"><div style="width:${pct(p.done, p.total)}%"></div></div></div>${svg("chev")}</a>`).join("")
+    || `<div class="card"><div class="empty">Todavía no tenés listas. Creá la primera arriba.</div></div>`}</div>`;
+  app.innerHTML = h;
+}
+async function loadProjects() {
+  renderProjects();
+  try { projState.list = (await api("/api/projects")).projects; } catch (e) { toast(e.message); projState.list = projState.list || []; }
+  if (route().view === "proyectos") renderProjects();
+}
+async function createList(inputId) {
+  const input = $(inputId), title = input ? input.value.trim() : "";
+  if (!title) { if (input) input.focus(); return; }
+  try { const r = await post("/api/projects", { title }); location.hash = "#/proyecto/" + r.id; } catch (e) { toast(e.message); }
+}
+function itemRow(i) {
+  const main = editItem === i.id
+    ? `<label class="sr" for="edit-${i.id}">Editar tarea</label><input class="edit" id="edit-${i.id}" value="${esc(i.text)}"><button class="btn" style="flex:none;min-height:44px" data-saveitem="${i.id}">Guardar</button>`
+    : `<button class="itemtext" data-edititem="${i.id}">${i.who ? `<span class="small" style="display:block;font-weight:700;color:var(--accent)">${esc(i.who)}</span>` : ""}${esc(i.text)}</button>`;
+  return `<div class="item${i.done ? " done" : ""}"><input type="checkbox" data-item="${i.id}"${i.done ? " checked" : ""} aria-label="${esc(i.text)}">${main}<button class="iconbtn" aria-label="Eliminar tarea" data-delitem="${i.id}">${svg("trash", 18)}</button></div>`;
+}
+function addRow(l, placeholder) {
+  return `<div class="addrow"><label class="sr" for="add-${esc(l)}">Nueva tarea</label><input id="add-${esc(l)}" placeholder="${placeholder}"><button class="btn" style="flex:none" data-additem="${esc(l)}">Agregar</button></div>`;
+}
 function renderProject() {
   const p = projectCtx;
-  let h = `${back}`;
+  let h = `<a class="back" href="#/proyectos">${svg("back")}Proyectos</a>`;
   if (!p) { app.innerHTML = h + `<p class="sub" style="margin-top:18px"><span class="spinner"></span></p>`; return; }
   if (p.error) { app.innerHTML = h + errorBox(p.error); return; }
-  const pct = p.total ? Math.round((100 * p.done) / p.total) : 0;
-  h += `<div class="label" style="margin-top:18px;color:var(--ink)">Proyecto</div><h1 style="margin-top:4px">${esc(p.title)}</h1>
-<p class="sub">${p.date ? "Fecha: " + esc(p.date) + " · " : ""}${p.done} de ${p.total} listos</p><div class="bar" style="margin-top:10px;background:rgba(255,255,255,.6)"><div style="width:${pct}%"></div></div>`;
-  const lists = [...new Set(["invitados", "compras", "encargos", ...p.items.map((i) => i.list)])];
-  for (const l of lists) {
-    const items = p.items.filter((i) => i.list === l);
-    if (!items.length && !LIST_NAMES[l]) continue;
-    const done = items.filter((i) => i.done).length;
-    const word = l === "invitados" ? "confirmados" : "";
-    h += `<h2>${esc(LIST_NAMES[l] || l)} · ${done} de ${items.length}${word ? " " + word : ""}</h2><div class="card" style="padding:8px 16px 16px">`;
-    h += items.map((i) => `<label class="check${i.done ? " done" : ""}"><input type="checkbox" data-item="${i.id}"${i.done ? " checked" : ""}><span style="min-width:0">${i.who ? `<span class="small" style="display:block;font-weight:700;color:var(--accent)">${esc(i.who)}</span>` : ""}<span class="t15" style="display:block;font-weight:500">${esc(i.text)}</span></span></label>`).join("")
-      || `<div class="small" style="padding:10px 0">Vacío por ahora.</div>`;
-    h += `<button class="btn ghost dash" data-addto="${esc(l)}">+ Agregar</button><div class="addrow" data-addrow="${esc(l)}" hidden><label class="sr" for="add-${esc(l)}">Nuevo</label><input id="add-${esc(l)}" placeholder="${l === "invitados" ? "Nombre" : l === "encargos" ? "Qué hay que hacer" : "Qué comprar"}">${l === "encargos" ? `<label class="sr" for="who-${esc(l)}">Quién</label><input id="who-${esc(l)}" placeholder="Quién" style="flex:0 1 110px">` : ""}<button class="btn" style="flex:none" data-additem="${esc(l)}">Agregar</button></div></div>`;
+  h += renaming
+    ? `<div class="addrow" style="margin-top:18px"><label class="sr" for="rename">Título de la lista</label><input id="rename" value="${esc(p.title)}"><button class="btn" style="flex:none" data-saverename="1">Guardar</button></div>`
+    : `<div style="display:flex;align-items:flex-start;gap:8px;margin-top:18px"><h1 style="margin:0;flex:1;min-width:0">${esc(p.title)}</h1><button class="iconbtn" style="color:var(--ink)" aria-label="Cambiar el título" data-rename="1">${svg("pencil")}</button></div>`;
+  h += `<p class="sub">${p.total ? `${p.done} de ${p.total} hechas` : "Sin tareas todavía"}</p><div class="bar" style="margin-top:10px;background:rgba(255,255,255,.6)"><div style="width:${pct(p.done, p.total)}%"></div></div>`;
+  const groups = [...new Set(p.items.map((i) => i.list))];
+  if (groups.length <= 1) {
+    h += `<div class="card" style="margin-top:18px;padding:6px 8px 14px 16px">${p.items.map(itemRow).join("") || `<div class="small" style="padding:12px 0">La lista está vacía. Agregá la primera tarea.</div>`}${addRow(groups[0] || "tareas", "Agregar una tarea")}</div>`;
+  } else {
+    for (const l of groups) {
+      const items = p.items.filter((i) => i.list === l);
+      h += `<h2>${esc(l)} · ${items.filter((i) => i.done).length} de ${items.length}</h2><div class="card" style="padding:6px 8px 14px 16px">${items.map(itemRow).join("")}${addRow(l, "Agregar")}</div>`;
+    }
   }
-  h += `<div class="stack" style="margin-top:24px">${chatLog.map((m) => m.me ? `<div class="me">${esc(m.text)}</div>` : `<div class="card bubble">${m.text === null ? '<span class="spinner"></span> Pensando…' : esc(m.text)}</div>`).join("")}</div>`;
+  h += `<p class="small" style="margin-top:10px;color:var(--ink)">Tocá una tarea para editarla.</p>
+<div class="btns" style="margin-top:16px"><button class="btn ghost" data-ask="Proponeme tareas para completar esta lista.">Pedile ideas a ${esc(appName)}</button><button class="btn ghost" style="border-color:#B42318;color:${delArmed ? "#fff" : "#B42318"};background:${delArmed ? "#B42318" : "transparent"}" data-delproject="1">${delArmed ? "Tocá de nuevo para eliminar" : "Eliminar lista"}</button></div>`;
   app.innerHTML = h;
 }
 async function loadProject(id) {
-  projectCtx = null; renderProject();
+  projectCtx = null; editItem = null; renaming = false; delArmed = false;
+  renderProject();
   try { projectCtx = await api("/api/projects/" + id); } catch (e) { projectCtx = { error: e }; }
   if (route().view === "proyecto") renderProject();
+}
+async function refreshProject(focusId) {
+  projectCtx = await api("/api/projects/" + projectCtx.id).catch(() => projectCtx);
+  if (route().view !== "proyecto") return;
+  renderProject();
+  if (focusId && $(focusId)) $(focusId).focus();
+}
+
+// ---------------------------------------------------------- gastos view
+let gastos = { month: "", data: null };
+function renderGastos() {
+  const d = gastos.data;
+  let h = `<h1 style="margin-top:8px">Gastos</h1>`;
+  if (!d) { app.innerHTML = h + `<p class="sub"><span class="spinner"></span></p>`; return; }
+  if (!d.enabled) { app.innerHTML = h + `<div class="card" style="margin-top:16px"><div class="empty">Los gastos están apagados. En Railway agregá <strong>admin</strong> a ENABLED_SKILLS.</div></div>`; return; }
+  h += `<div class="month"><button class="iconbtn" data-month="${esc(d.prev)}" aria-label="Mes anterior">${svg("back")}</button><span>${esc(d.label)}</span><button class="iconbtn" data-month="${esc(d.next || "")}" aria-label="Mes siguiente"${d.next ? "" : " disabled"}>${svg("chev")}</button></div>`;
+  h += `<div class="card" style="margin-top:14px"><div class="label">Total</div><div style="margin-top:6px;font-size:32px;line-height:38px;font-weight:800;letter-spacing:-.02em">${esc(d.total)}</div><div class="small">${d.count === 1 ? "1 gasto" : d.count + " gastos"}</div>`;
+  if (d.by.length) h += `<div class="stack" style="margin-top:14px;gap:14px">${d.by.map((c) => `<div><div style="display:flex;justify-content:space-between;font-size:14px;line-height:20px"><span style="font-weight:600">${esc(c.name)}</span><span style="font-weight:700">${esc(c.amount)}</span></div><div class="bar" style="margin-top:6px"><div style="width:${c.pct}%"></div></div></div>`).join("")}</div>`;
+  h += `</div>`;
+  if (!d.next) h += `<div class="card" style="margin-top:12px"><div class="label">Anotar un gasto</div><div class="addrow"><label class="sr" for="gmonto">Monto</label><input id="gmonto" inputmode="decimal" placeholder="Monto" style="flex:1 1 110px"><label class="sr" for="gcat">Categoría</label><input id="gcat" list="gcats" placeholder="Categoría" style="flex:1 1 130px"><datalist id="gcats">${d.categories.map((c) => `<option value="${esc(c)}">`).join("")}</datalist></div><div class="addrow"><label class="sr" for="gdesc">Descripción</label><input id="gdesc" placeholder="Descripción (opcional)"><button class="btn" style="flex:none" data-addexpense="1">Anotar</button></div></div>`;
+  h += `<h2>Detalle</h2><div class="card" style="padding:4px 8px 4px 16px">${d.items.map((x) => `<div class="erow"><div style="flex:1;min-width:0"><div class="t15" style="font-weight:600">${esc(x.description || x.category)}</div><div class="small">${x.description ? esc(x.category) + " · " : ""}${esc(x.day)}</div></div><div style="font-weight:700;font-size:15px">${esc(x.amount)}</div><button class="iconbtn" aria-label="Borrar gasto" data-delexpense="${x.id}">${svg("trash", 18)}</button></div>`).join("")
+    || `<div class="small" style="padding:14px 0">No hay gastos en ${esc(d.label.toLowerCase())}.</div>`}</div>`;
+  app.innerHTML = h;
+}
+async function loadGastos(month) {
+  if (month !== undefined) gastos.month = month;
+  if (!gastos.data || month !== undefined) { gastos.data = null; renderGastos(); }
+  try { gastos.data = await api("/api/expenses" + (gastos.month ? "?month=" + gastos.month : "")); } catch (e) { toast(e.message); }
+  if (route().view === "gastos") renderGastos();
 }
 
 // ----------------------------------------------------------- chat view
@@ -474,44 +560,35 @@ function route() {
   if (parts[0] === "envios") return { view: "envios" };
   if (parts[0] === "chat") return { view: "chat" };
   if (parts[0] === "proyecto" && parts[1]) return { view: "proyecto", id: parts[1] };
+  if (parts[0] === "proyectos") return { view: "proyectos" };
+  if (parts[0] === "gastos") return { view: "gastos" };
   return { view: "home" };
 }
+const TAB_OF = { home: "home", correo: "home", envios: "home", chat: "chat", proyectos: "proyectos", proyecto: "proyectos", gastos: "gastos" };
 function show() {
   const r = route();
   chatLog = [];
   window.scrollTo(0, 0);
-  $("msg").placeholder = r.view === "proyecto" ? "Pedile algo para este proyecto…" : `Escribile a ${appName}…`;
+  document.body.classList.toggle("chatting", r.view === "chat");
+  document.querySelectorAll(".tabbar a").forEach((a) => (a.dataset.tab === TAB_OF[r.view] ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   if (r.view === "chat") { chatState.local = []; renderChat(); loadChat(); }
+  else if (r.view === "proyectos") loadProjects();
+  else if (r.view === "gastos") loadGastos();
   else if (r.view === "correo") loadMail();
   else if (r.view === "envios") loadShips();
   else if (r.view === "proyecto") loadProject(r.id);
   else if (S) { renderHome(); loadHome(); } else loadHome();
-  if (tg && tg.BackButton) { try { r.view === "home" ? tg.BackButton.hide() : tg.BackButton.show(); } catch (e) {} }
+  if (tg && tg.BackButton) { try { ["home", "chat", "proyectos", "gastos"].includes(r.view) ? tg.BackButton.hide() : tg.BackButton.show(); } catch (e) {} }
 }
 window.addEventListener("hashchange", show);
-if (tg && tg.BackButton) { try { tg.BackButton.onClick(() => (location.hash = "#/")); } catch (e) {} }
+if (tg && tg.BackButton) { try { tg.BackButton.onClick(() => (location.hash = route().view === "proyecto" ? "#/proyectos" : "#/")); } catch (e) {} }
 
 // ---------------------------------------------------------------- chat
 async function ask(text) {
   const r = route();
   if (r.view === "chat") { sendChat(text); return; }
-  if (r.view !== "proyecto") { pendingAsk = text; location.hash = "#/chat"; return; }
-  const prompt = projectCtx && projectCtx.title ? `En el proyecto "${projectCtx.title}": ${text}` : text;
-  chatLog.push({ me: true, text }, { me: false, text: null });
-  const redraw = () => (route().view === "proyecto" ? renderProject() : S && renderHome());
-  redraw();
-  window.scrollTo(0, document.body.scrollHeight);
-  try {
-    const res = await post("/api/chat", { text: prompt });
-    chatLog[chatLog.length - 1].text = res.reply || "Listo.";
-    if (res.pending) toast("Te mandé la aprobación también a Telegram.");
-  } catch (e) {
-    chatLog[chatLog.length - 1].text = "No pude contestar: " + e.message;
-  }
-  redraw();
-  window.scrollTo(0, document.body.scrollHeight);
-  if (route().view === "proyecto") { const id = route().id; projectCtx = await api("/api/projects/" + id).catch(() => projectCtx); renderProject(); }
-  else { const keep = chatLog; S = await api("/api/home").catch(() => S); chatLog = keep; renderHome(); }
+  pendingAsk = r.view === "proyecto" && projectCtx && projectCtx.title ? `En el proyecto "${projectCtx.title}": ${text}` : text;
+  location.hash = "#/chat";
 }
 $("msg").addEventListener("focus", () => { if (route().view === "chat") setTimeout(toBottom, 300); });
 $("chatform").addEventListener("submit", (e) => {
@@ -540,11 +617,37 @@ app.addEventListener("click", async (e) => {
     loadOlder();
   } else if (d.ask) {
     ask(d.ask.replace(/&quot;/g, '"'));
-  } else if (d.newproject) {
-    const row = $("newproject"); row.hidden = !row.hidden; if (!row.hidden) $("np").focus();
-  } else if (d.createproject) {
-    const name = $("np").value.trim();
-    if (name) ask(`Armá un proyecto: ${name}. Proponé las listas que hagan falta.`);
+  } else if (d.createlist) {
+    createList(d.createlist);
+  } else if (d.edititem) {
+    editItem = Number(d.edititem); renderProject();
+    const i = $("edit-" + d.edititem); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+  } else if (d.saveitem) {
+    const v = $("edit-" + d.saveitem).value.trim(); if (!v) return;
+    try { await post(`/api/items/${d.saveitem}`, { text: v }); editItem = null; refreshProject(); } catch (err) { toast(err.message); }
+  } else if (d.delitem) {
+    try { await post(`/api/items/${d.delitem}/delete`); editItem = null; refreshProject(); toast("Tarea eliminada"); } catch (err) { toast(err.message); }
+  } else if (d.rename) {
+    renaming = true; renderProject(); $("rename").focus();
+  } else if (d.saverename) {
+    const v = $("rename").value.trim(); if (!v) return;
+    try { await post(`/api/projects/${projectCtx.id}`, { title: v }); renaming = false; refreshProject(); } catch (err) { toast(err.message); }
+  } else if (d.delproject) {
+    if (!delArmed) {
+      delArmed = true; renderProject();
+      setTimeout(() => { if (delArmed) { delArmed = false; if (route().view === "proyecto") renderProject(); } }, 4000);
+      return;
+    }
+    try { await post(`/api/projects/${projectCtx.id}/delete`); delArmed = false; toast("Lista eliminada"); location.hash = "#/proyectos"; } catch (err) { toast(err.message); }
+  } else if (d.month) {
+    loadGastos(d.month);
+  } else if (d.addexpense) {
+    const amount = $("gmonto").value.trim(); if (!amount) { $("gmonto").focus(); return; }
+    el.disabled = true;
+    try { await post("/api/expenses", { amount, category: $("gcat").value.trim(), description: $("gdesc").value.trim() }); toast("Gasto anotado"); await loadGastos(); }
+    catch (err) { toast(err.message); el.disabled = false; }
+  } else if (d.delexpense) {
+    try { await post(`/api/expenses/${d.delexpense}/delete`); toast("Gasto borrado"); loadGastos(); } catch (err) { toast(err.message); }
   } else if (d.filter) {
     mailState.filter = d.filter; renderMail();
   } else if (d.mailrefresh) {
@@ -566,10 +669,10 @@ app.addEventListener("click", async (e) => {
     const row = app.querySelector(`[data-addrow="${CSS.escape(d.addto)}"]`); row.hidden = !row.hidden;
     if (!row.hidden) row.querySelector("input").focus();
   } else if (d.additem) {
-    const l = d.additem, input = $("add-" + l), who = $("who-" + l);
-    const text = input.value.trim(); if (!text) return;
+    const l = d.additem, input = $("add-" + l);
+    const text = input.value.trim(); if (!text) { input.focus(); return; }
     el.disabled = true;
-    try { await post(`/api/projects/${projectCtx.id}/items`, { list: l, text, who: who ? who.value.trim() : "" }); projectCtx = await api("/api/projects/" + projectCtx.id); renderProject(); }
+    try { await post(`/api/projects/${projectCtx.id}/items`, { list: l, text }); await refreshProject("add-" + l); }
     catch (err) { toast(err.message); el.disabled = false; }
   }
 });
@@ -580,13 +683,19 @@ app.addEventListener("change", async (e) => {
     updateTaskCount();
     try { await post(`/api/tasks/${box.dataset.task}/toggle`); } catch (err) { toast(err.message); box.checked = !box.checked; box.closest("label").classList.toggle("done", box.checked); updateTaskCount(); }
   } else if (box.dataset.item) {
-    try { await post(`/api/items/${box.dataset.item}/toggle`); projectCtx = await api("/api/projects/" + projectCtx.id); renderProject(); }
+    try { await post(`/api/items/${box.dataset.item}/toggle`); refreshProject(); }
     catch (err) { toast(err.message); }
   }
 });
 app.addEventListener("keydown", (e) => {
-  if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
-  const btn = e.target.closest(".addrow") && e.target.closest(".addrow").querySelector("button");
+  if (e.target.tagName !== "INPUT") return;
+  if (e.target.classList.contains("edit") || e.target.id === "rename") {
+    if (e.key === "Escape") { editItem = null; renaming = false; renderProject(); return; }
+    if (e.key === "Enter") { e.preventDefault(); const b = e.target.parentElement.querySelector("[data-saveitem],[data-saverename]"); if (b) b.click(); }
+    return;
+  }
+  if (e.key !== "Enter") return;
+  const row = e.target.closest(".addrow"), btn = row && row.querySelector("button");
   if (btn) { e.preventDefault(); btn.click(); }
 });
 

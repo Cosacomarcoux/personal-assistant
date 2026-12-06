@@ -1,5 +1,5 @@
-"""Projects: an event or goal with its own lists, e.g. a farewell party with guests,
-shopping and who-does-what. Shown in the home panel, where items can be ticked off."""
+"""Projects: titled to-do lists the owner creates, ticks off, edits and deletes in the panel.
+A project can optionally group its items (e.g. guests and shopping for a party)."""
 from .base import Skill, Tool, schema
 
 TABLES = """
@@ -12,12 +12,13 @@ CREATE TABLE IF NOT EXISTS project_items (
     who TEXT DEFAULT '', done INTEGER DEFAULT 0
 );
 """
-LISTS = ["invitados", "compras", "encargos"]  # the usual ones; any other name works too
+DEFAULT_LIST = "tareas"  # a plain to-do list; other names only when the user wants groups
 ITEM = {"type": "object", "properties": {
-    "list": {"type": "string", "description": "invitados, compras, encargos, or another list name"},
     "text": {"type": "string"},
-    "who": {"type": "string", "description": "For encargos: who takes care of it"}},
-    "required": ["list", "text"]}
+    "list": {"type": "string", "description": "Optional group name. Leave empty for a plain to-do list; "
+                                              "use groups only if the user asks (e.g. invitados, compras)."},
+    "who": {"type": "string", "description": "Optional: who takes care of it"}},
+    "required": ["text"]}
 
 
 def find_project(db, ref) -> dict | None:
@@ -41,7 +42,7 @@ def add_items(db, pid: int, items: list[dict]) -> int:
         text = (it.get("text") or "").strip()
         if text:
             db.execute("INSERT INTO project_items(project_id, list, text, who) VALUES(?,?,?,?)",
-                       (pid, (it.get("list") or "compras").strip().lower(), text,
+                       (pid, (it.get("list") or DEFAULT_LIST).strip().lower(), text,
                         (it.get("who") or "").strip()))
             n += 1
     return n
@@ -110,14 +111,14 @@ class ProjectsSkill(Skill):
     def __init__(self):
         super().__init__(
             name="Projects",
-            description="Projects with lists: guests, shopping, who does what",
+            description="Projects: titled to-do lists with progress",
             instructions=(
-                "A project groups the lists for an event or goal (a party, a trip, a launch). "
-                "The usual lists are 'invitados' (guests; done = confirmed), 'compras' (shopping; "
-                "done = bought) and 'encargos' (tasks, with the person in charge in who; done = "
-                "finished). When the user asks for a project, create it straight away with a "
-                "sensible first proposal for each list, then tell them it is in the home panel "
-                "(/panel) and ask what to adjust. Find items with project_show before changing them."
+                "A project is a to-do list with a title the user chooses (e.g. 'Mudanza', "
+                "'Video del gimnasio'). Create it with exactly the tasks the user gives; if they "
+                "ask you to plan it, propose a short list of concrete tasks. Leave 'list' empty: "
+                "use groups only when the user asks for them. The user also creates, edits, ticks "
+                "and deletes lists and tasks in the panel (Proyectos tab). Find items with "
+                "project_show before changing them."
             ),
             tools=[
                 Tool("project_create", "Create a project, optionally with its first items.",

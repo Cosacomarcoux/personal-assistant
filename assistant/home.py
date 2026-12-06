@@ -195,6 +195,83 @@ class Home:
                 "by": [{"name": (r["category"] or "Otros").capitalize(), "amount": self.money(r["total"] or 0),
                         "pct": round(100 * (r["total"] or 0) / biggest)} for r in top]}
 
+    def expenses_month(self, month: str | None = None) -> dict:
+        """One month of expenses for the Gastos tab."""
+        if not self.has("expenses"):
+            return {"enabled": False}
+        now = self.now()
+        try:
+            y, m = map(int, (month or "").split("-"))
+            date(y, m, 1)
+        except ValueError:
+            y, m = now.year, now.month
+        key = f"{y:04d}-{m:02d}"
+        rows = self.db.query("SELECT id, day, amount, category, description FROM expenses WHERE day LIKE ? "
+                             "ORDER BY day DESC, id DESC", (key + "%",))
+        sums: dict[str, float] = {}
+        for r in rows:
+            cat = (r["category"] or "otros").strip().lower() or "otros"
+            sums[cat] = sums.get(cat, 0) + (r["amount"] or 0)
+        total = sum(sums.values())
+        biggest = max(sums.values() or [1]) or 1
+        items = []
+        for r in rows:
+            try:
+                label = short_date(date.fromisoformat(r["day"][:10]))
+            except (TypeError, ValueError):
+                label = r["day"] or ""
+            items.append({"id": r["id"], "day": label, "amount": self.money(r["amount"] or 0),
+                          "category": (r["category"] or "otros").capitalize(), "description": r["description"] or ""})
+        prev = f"{y - 1:04d}-12" if m == 1 else f"{y:04d}-{m - 1:02d}"
+        nxt = f"{y + 1:04d}-01" if m == 12 else f"{y:04d}-{m + 1:02d}"
+        cats = [r["c"] for r in self.db.query("SELECT LOWER(category) AS c, COUNT(*) AS n FROM expenses "
+                                              "WHERE category != '' GROUP BY LOWER(category) ORDER BY n DESC LIMIT 12")]
+        return {"enabled": True, "month": key, "label": f"{MONTHS[m - 1].capitalize()} {y}",
+                "total": self.money(total), "count": len(rows),
+                "by": [{"name": c.capitalize(), "amount": self.money(v), "pct": round(100 * v / biggest)}
+                       for c, v in sorted(sums.items(), key=lambda kv: -kv[1])],
+                "items": items, "prev": prev, "next": nxt if nxt <= now.strftime("%Y-%m") else None,
+                "categories": cats, "currency": self.config.currency}
+
+    @staticmethod
+    def parse_amount(value) -> float | None:
+        """'15.000', '15000', '1.250,50' or 1250.5 -> a number."""
+        if isinstance(value, (int, float)):
+            return float(value) if value > 0 else None
+        s = re.sub(r"[^\d.,]", "", str(value or ""))
+        if "," in s:
+            s = s.replace(".", "").replace(",", ".")
+        elif s.count(".") > 1 or (s.count(".") == 1 and len(s.split(".")[1]) == 3):
+            s = s.replace(".", "")  # dots as thousands separators
+        try:
+            n = float(s)
+        except ValueError:
+            return None
+        return n if n > 0 else None
+
+    def add_expense(self, amount, category: str = "", description: str = "") -> int | None:
+        if not self.has("expenses"):
+            return None
+        n = self.parse_amount(amount)
+        if n is None:
+            return None
+        cat = (category or "otros").strip().lower()[:40] or "otros"
+        eid = self.db.execute("INSERT INTO expenses(day, amount, currency, category, description) VALUES(?,?,?,?,?)",
+                              (self.now().date().isoformat(), n, self.config.currency, cat, description.strip()[:120]))
+        self.note(f"💸 Gasto anotado desde el panel: {self.money(n)} en {cat}"
+                  + (f" ({description.strip()[:60]})" if description.strip() else "") + ".")
+        return eid
+
+    def delete_expense(self, eid: int) -> bool:
+        if not self.has("expenses"):
+            return False
+        rows = self.db.query("SELECT amount, category FROM expenses WHERE id=?", (eid,))
+        if not rows:
+            return False
+        self.db.execute("DELETE FROM expenses WHERE id=?", (eid,))
+        self.note(f"🗑 Gasto de {self.money(rows[0]['amount'] or 0)} en {rows[0]['category']} borrado desde el panel.")
+        return True
+
     def projects(self) -> list[dict]:
         rows = self.db.query("SELECT id, title, date FROM projects WHERE closed=0 ORDER BY id DESC")
         for r in rows:
@@ -586,6 +663,41 @@ class Home:
         if not rows:
             return False
         self.db.execute("UPDATE project_items SET done=? WHERE id=?", (0 if rows[0]["done"] else 1, item_id))
+        return True
+
+    def create_project(self, title: str) -> int:
+        pid = self.db.execute("INSERT INTO projects(title) VALUES(?)", (title.strip()[:80],))
+        self.note(f"📋 Lista nueva creada desde el panel: '{title.strip()[:80]}' (proyecto #{pid}).")
+        return pid
+
+    def rename_project(self, pid: int, title: str) -> bool:
+        if not title.strip() or not self.db.query("SELECT 1 FROM projects WHERE id=?", (pid,)):
+            return False
+        self.db.execute("UPDATE projects SET title=? WHERE id=?", (title.strip()[:80], pid))
+        return True
+
+    def delete_project(self, pid: int) -> bool:
+        rows = self.db.query("SELECT title FROM projects WHERE id=?", (pid,))
+        if not rows:
+            return False
+        self.db.execute("DELETE FROM project_items WHERE project_id=?", (pid,))
+        self.db.execute("DELETE FROM projects WHERE id=?", (pid,))
+        self.note(f"🗑 Lista '{rows[0]['title']}' eliminada desde el panel.")
+        return True
+
+    def update_item(self, item_id: int, text: str | None = None, who: str | None = None) -> bool:
+        rows = self.db.query("SELECT text, who FROM project_items WHERE id=?", (item_id,))
+        if not rows or (text is not None and not text.strip()):
+            return False
+        self.db.execute("UPDATE project_items SET text=?, who=? WHERE id=?",
+                        ((text.strip()[:200] if text is not None else rows[0]["text"]),
+                         (who.strip()[:60] if who is not None else rows[0]["who"]), item_id))
+        return True
+
+    def delete_item(self, item_id: int) -> bool:
+        if not self.db.query("SELECT 1 FROM project_items WHERE id=?", (item_id,)):
+            return False
+        self.db.execute("DELETE FROM project_items WHERE id=?", (item_id,))
         return True
 
     def add_item(self, pid: int, lst: str, text: str, who: str = "") -> bool:

@@ -1539,3 +1539,52 @@ def test_voice_off_redirects_and_politely_declines(tmp_path, monkeypatch):
             page = await (await c.get("/home")).text()
             assert 'id="mic"' not in page and "Escribile a" in page
     asyncio.run(run())
+
+
+def test_lists_and_expenses_api(tmp_path, monkeypatch):
+    from aiohttp.test_utils import TestClient, TestServer
+    from assistant import home as home_mod, web
+    bot, _ = _home_bot(tmp_path, monkeypatch)
+    key = {"X-Key": web.make_key(bot.link_secret(), 7)}
+    assert home_mod.Home.parse_amount("15.000") == 15000 and home_mod.Home.parse_amount("1.250,50") == 1250.5
+    assert home_mod.Home.parse_amount("$ 3200") == 3200 and home_mod.Home.parse_amount("abc") is None
+    assert home_mod.Home.parse_amount("-5") == 5 or home_mod.Home.parse_amount("0") is None
+
+    async def run():
+        async with TestClient(TestServer(web.WebApp(bot).app)) as c:
+            assert (await c.post("/api/projects", json={"title": " "}, headers=key)).status == 400
+            pid = (await (await c.post("/api/projects", json={"title": "Mudanza"}, headers=key)).json())["id"]
+            for t in ["Cajas", "Llamar al flete"]:
+                assert (await c.post(f"/api/projects/{pid}/items", json={"text": t}, headers=key)).status == 200
+            p = await (await c.get(f"/api/projects/{pid}", headers=key)).json()
+            assert [i["list"] for i in p["items"]] == ["tareas", "tareas"]
+            first, second = p["items"][0]["id"], p["items"][1]["id"]
+            assert (await c.post(f"/api/items/{first}", json={"text": "Cajas grandes"}, headers=key)).status == 200
+            assert (await c.post(f"/api/items/{first}", json={"text": "  "}, headers=key)).status == 400
+            await c.post(f"/api/items/{second}/toggle", headers=key)
+            assert (await c.post(f"/api/items/{second}/delete", headers=key)).status == 200
+            p = await (await c.get(f"/api/projects/{pid}", headers=key)).json()
+            assert [i["text"] for i in p["items"]] == ["Cajas grandes"] and p["done"] == 0 and p["total"] == 1
+            assert (await c.post(f"/api/projects/{pid}", json={"title": "Mudanza a Tucumán"}, headers=key)).status == 200
+            listed = (await (await c.get("/api/projects", headers=key)).json())["projects"]
+            assert listed[0]["title"] == "Mudanza a Tucumán"
+            assert (await c.post(f"/api/projects/{pid}/delete", headers=key)).status == 200
+            assert (await c.get(f"/api/projects/{pid}", headers=key)).status == 404
+
+            assert (await c.post("/api/expenses", json={"amount": "nada"}, headers=key)).status == 400
+            eid = (await (await c.post("/api/expenses", json={"amount": "15.000", "category": "Súper",
+                                                               "description": "compra semanal"}, headers=key)).json())["id"]
+            await c.post("/api/expenses", json={"amount": 2500, "category": "súper"}, headers=key)
+            await c.post("/api/expenses", json={"amount": "40000", "category": "nafta"}, headers=key)
+            g = await (await c.get("/api/expenses", headers=key)).json()
+            assert g["enabled"] and g["total"] == "$ 57.500" and g["count"] == 3 and g["next"] is None
+            assert [x["name"] for x in g["by"]] == ["Nafta", "Súper"] and g["by"][1]["amount"] == "$ 17.500"
+            assert "súper" in g["categories"]
+            old = await (await c.get(f"/api/expenses?month={g['prev']}", headers=key)).json()
+            assert old["count"] == 0 and old["next"] == g["month"]
+            assert (await c.post(f"/api/expenses/{eid}/delete", headers=key)).status == 200
+            g = await (await c.get("/api/expenses", headers=key)).json()
+            assert g["total"] == "$ 42.500"
+    asyncio.run(run())
+    notes = [r["content"] for r in bot.db.query("SELECT content FROM messages WHERE role='event'")]
+    assert any("Lista nueva" in n for n in notes) and any("Gasto anotado" in n for n in notes)
