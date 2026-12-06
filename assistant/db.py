@@ -64,6 +64,11 @@ class DB:
             (chat_id, role, content),
         )
 
+    def add_event(self, chat_id: int, text: str) -> None:
+        """Something the user did with a button (ticked a task, archived mail). Kept apart from
+        the assistant's own words, so it never mistakes it for a claim it made."""
+        self.add_message(chat_id, "event", text)
+
     def history(self, chat_id: int, limit: int) -> list[dict]:
         rows = self.query(
             "SELECT role, content, created_at FROM messages WHERE chat_id=? ORDER BY id DESC LIMIT ?",

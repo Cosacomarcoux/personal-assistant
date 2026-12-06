@@ -199,8 +199,7 @@ class Bot:
             return None
         self.db.execute("UPDATE tasks SET done=1 WHERE id=?", (task_id,))
         # so the assistant knows, e.g. when asked "what's left?"
-        self.db.add_message(self.home_chat, "assistant",
-                            f"(Tarea #{task_id} '{rows[0]['title']}' marcada como hecha con el botón.)")
+        self.db.add_event(self.home_chat, f"✅ Tarea #{task_id} '{rows[0]['title']}' marcada como hecha con el botón.")
         return rows[0]["title"]
 
     async def send_task_buttons(self, bot, chat_id: int) -> None:

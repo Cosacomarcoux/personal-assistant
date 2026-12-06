@@ -1461,3 +1461,19 @@ def test_web_chat_app(tmp_path, monkeypatch):
             fresh = (await (await c.get("/api/key", headers={"X-Key": key})).json())["key"]
             assert web.check_key(fresh, bot.link_secret(), 7)
     asyncio.run(run())
+
+
+def test_button_records_are_not_the_assistants_words(tmp_path):
+    agent, db, client = make(tmp_path, [])
+    db.add_message(1, "user", "agregá editar el video")
+    db.add_message(1, "assistant", "Listo, la agregué.")
+    db.add_event(1, "✅ Tarea #26 'Editar el video' marcada como hecha con el botón.")
+    db.add_message(1, "assistant", "(Tarea #27 'Grabar guion' marcada como hecha con el botón.)")  # older versions
+    db.add_message(1, "user", "¿qué me queda?")
+    msgs = agent._history_messages(1)
+    assert [m["role"] for m in msgs] == ["user", "assistant", "user"]
+    assert msgs[1]["content"] == "Listo, la agregué."
+    last = msgs[2]["content"]
+    assert "[Registro de la app: ✅ Tarea #26" in last and "[Registro de la app: Tarea #27" in last
+    assert last.endswith("¿qué me queda?")
+    assert "Registro de la app" in "".join(b["text"] for b in agent.system_prompt(False))

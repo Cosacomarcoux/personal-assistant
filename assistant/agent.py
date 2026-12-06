@@ -18,6 +18,12 @@ RESULT_CHARS = 1200  # stored length of each tool result
 STATUS_ES = {"done": "hecha", "rejected": "rechazada", "failed": "fallida"}
 
 
+def is_old_event(row: dict) -> bool:
+    """Button notes saved by older versions as if the assistant had written them."""
+    text = row.get("content") or ""
+    return row["role"] == "assistant" and (text.startswith("(Tarea #") or text.startswith("(Desde el panel:"))
+
+
 @dataclass
 class AgentReply:
     text: str
@@ -71,6 +77,9 @@ Rules:
   calls in one reply. The user then gets an "Approve all" button.
 - You cannot approve actions yourself. If the user approves in text ("ok, do it all"), tell
   them to press the ✅ buttons or "Approve all" under the requests.
+- Lines in [Registro de la app: …] are facts the app recorded when the user tapped a button
+  (a task ticked off, mail archived, a reminder accepted). They are true, you did not write
+  them, and you must not "correct" them. To know the current state, check with your tools.
 - Earlier user messages start with [when they were sent], added by the system; use it to
   tell what "today" or "tomorrow" meant back then. Older turns keep only the text.
 - Some actions (sending email, creating/deleting events, etc.) need the user's approval.
@@ -121,12 +130,16 @@ Rules:
         def add_text(role: str, text: str) -> None:
             if msgs and msgs[-1]["role"] == role and isinstance(msgs[-1]["content"], str):
                 msgs[-1]["content"] += "\n\n" + text
+            elif msgs and msgs[-1]["role"] == role:  # after tool results: keep roles alternating
+                msgs[-1]["content"].append({"type": "text", "text": text})
             else:
                 msgs.append({"role": role, "content": text})
 
         for i, row in enumerate(rows):
             if row["role"] == "user":
                 add_text("user", self._stamp(row.get("created_at")) + row["content"])
+            elif row["role"] == "event" or is_old_event(row):
+                add_text("user", f"[Registro de la app: {row['content'].strip('()')}]")
             elif row["role"] == "assistant":
                 add_text("assistant", row["content"])
             elif i in detailed:

@@ -110,8 +110,8 @@ class Home:
         return ToolContext(db=self.db, config=self.config, chat_id=self.bot.home_chat)
 
     def note(self, text: str) -> None:
-        """So Jarvis knows what was done in the panel."""
-        self.db.add_message(self.bot.home_chat, "assistant", f"(Desde el panel: {text})")
+        """So the assistant knows what was done in the panel (as an app record, not its words)."""
+        self.db.add_event(self.bot.home_chat, text)
 
     def money(self, amount: float) -> str:
         return f"$ {amount:,.0f}".replace(",", ".")
@@ -303,7 +303,8 @@ class Home:
             self.db.execute("INSERT INTO reminders(chat_id, text, due_at) VALUES(?,?,?)",
                             (self.bot.home_chat, f"Comprar el regalo para {rows[0]['name']} "
                                                  f"(cumple el {day_label(bday)})", due.isoformat()))
-            self.note(f"recordatorio para comprar el regalo de {rows[0]['name']} el {day_label(when)} a las 9.")
+            self.note(f"⏰ Recordatorio creado desde el panel: comprar el regalo de {rows[0]['name']} "
+                      f"el {day_label(when)} a las 9.")
             return {"message": f"Te lo recuerdo el {day_label(when)} a las 9."}
         if kind == "bill":
             rows = self.db.query("SELECT name FROM bills WHERE id=?", (ref,))
@@ -312,7 +313,7 @@ class Home:
                 return {"message": "Esa cuenta ya no está pendiente."}
             if yes:
                 self.db.set(f"bill:{ref}:{b['due']:%Y-%m}", "paid")
-                self.note(f"marcaste {rows[0]['name']} como pagado.")
+                self.note(f"💸 {rows[0]['name']} marcado como pagado desde el panel.")
                 return {"message": "Anotado como pagado."}
             due = (self.now() + timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)
             self.db.execute("INSERT INTO reminders(chat_id, text, due_at) VALUES(?,?,?)",
@@ -335,7 +336,7 @@ class Home:
             return False
         if rows[0]["done"]:
             self.db.execute("UPDATE tasks SET done=0 WHERE id=?", (task_id,))
-            self.note(f"volviste a abrir la tarea '{rows[0]['title']}'.")
+            self.note(f"↩️ Tarea #{task_id} '{rows[0]['title']}' vuelta a abrir desde el panel.")
             return False
         self.bot.complete_task(task_id)
         return True
@@ -344,7 +345,7 @@ class Home:
     def history(self, limit: int = 50, before: int | None = None) -> list[dict]:
         """The conversation (the same memory as Telegram), oldest first."""
         sql = ("SELECT id, role, content, created_at FROM messages WHERE chat_id=? "
-               "AND role IN ('user','assistant')")
+               "AND role IN ('user','assistant','event')")
         params: tuple = (self.bot.home_chat,)
         if before:
             sql += " AND id < ?"
@@ -358,7 +359,8 @@ class Home:
                 when = self.now()
             text = r["content"] or ""
             role = r["role"]
-            if role == "assistant" and (text.startswith("(Desde el panel:") or text.startswith("(Tarea #")):
+            if role == "event" or (role == "assistant" and (text.startswith("(Desde el panel:")
+                                                             or text.startswith("(Tarea #"))):
                 role = "note"
                 text = text.strip("()").replace("Desde el panel: ", "")
             out.append({"id": r["id"], "role": role, "text": text[:6000], "time": when.strftime("%H:%M"),
@@ -499,7 +501,7 @@ class Home:
         await asyncio.to_thread(run)
         marks = ",".join("?" * len(ids))
         self.db.execute(f"UPDATE mail_triage SET archived=1 WHERE id IN ({marks})", tuple(ids))
-        self.note(f"archivaste {len(ids)} mail(s). Siguen en Gmail, en Todos los correos.")
+        self.note(f"🗄 {len(ids)} mail(s) archivados desde el panel (siguen en Gmail, en Todos los correos).")
         return len(ids)
 
     # ------------------------------------------------------- shipments
@@ -566,7 +568,7 @@ class Home:
             self.db.execute("UPDATE shipments SET received=?, step=CASE WHEN ? THEN 4 ELSE step END, "
                             "updated=? WHERE id=?", (int(received), int(received), self.now().isoformat(), sid))
             if received:
-                self.note(f"marcaste como recibido el envío de {rows[0]['item']}.")
+                self.note(f"📦 Envío de {rows[0]['item']} marcado como recibido desde el panel.")
         return True
 
     # -------------------------------------------------------- projects
