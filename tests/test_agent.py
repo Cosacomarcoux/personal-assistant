@@ -1477,3 +1477,38 @@ def test_button_records_are_not_the_assistants_words(tmp_path):
     assert "[Registro de la app: ✅ Tarea #26" in last and "[Registro de la app: Tarea #27" in last
     assert last.endswith("¿qué me queda?")
     assert "Registro de la app" in "".join(b["text"] for b in agent.system_prompt(False))
+
+
+def test_voice_errors_are_explained_and_model_falls_back(monkeypatch):
+    from assistant import voice
+    cfg = Config()
+    cfg.openai_api_key = ""
+    try:
+        asyncio.run(voice.transcribe(cfg, b"x"))
+        raise AssertionError("should fail")
+    except RuntimeError as e:
+        assert "OPENAI_API_KEY" in str(e)
+    cfg.openai_api_key = " sk-test \n"
+    calls = []
+
+    class FakeClient:
+        def __init__(self, *a, **kw):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def post(self, url, headers, data=None, files=None, json=None):
+            calls.append((data or {}).get("model"))
+            assert headers["Authorization"] == "Bearer sk-test"
+            if data["model"] == "whisper-1":
+                return NS(status_code=200, text="", json=lambda: {"text": " hola "})
+            return NS(status_code=404, text='{"error": "The model does not exist"}')
+    monkeypatch.setattr(voice.httpx, "AsyncClient", FakeClient)
+    cfg.transcribe_model = "gpt-old-transcribe"
+    assert asyncio.run(voice.transcribe(cfg, b"x")) == "hola" and calls == ["gpt-old-transcribe", "whisper-1"]
+    assert "saldo" in voice.explain(429, '{"error": {"code": "insufficient_quota"}}')
+    assert "no es válida" in voice.explain(401, "")

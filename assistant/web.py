@@ -261,14 +261,14 @@ class WebApp:
                                                "the /talk link."}, status=403)
         audio = await request.read()
         if not audio:
-            return web.json_response({"error": "No audio received."}, status=400)
+            return web.json_response({"error": "No llegó ningún audio."}, status=400)
         kind = request.content_type.split("/")[-1]
         t0 = time.monotonic()
         try:
             heard = await voice.transcribe(self.config, audio, f"talk.{EXTENSIONS.get(kind, 'webm')}")
         except Exception as e:
             log.exception("Transcription failed")
-            return web.json_response({"error": f"I couldn't listen: {e}"}, status=502)
+            return web.json_response({"error": f"No pude escuchar: {e}"}, status=502)
         if not heard:
             return web.json_response({"heard": "", "reply": "", "audio": None})
         t1 = time.monotonic()
@@ -277,7 +277,7 @@ class WebApp:
             reply = await self.bot.agent.handle(chat_id, heard, spoken=True)
         except Exception as e:
             log.exception("Agent error")
-            return web.json_response({"heard": heard, "error": f"Something went wrong: {e}"},
+            return web.json_response({"heard": heard, "error": f"Algo salió mal: {e}"},
                                      status=500)
         t2 = time.monotonic()
         if reply.files or reply.pending_ids:  # documents and approval buttons go to the chat app
