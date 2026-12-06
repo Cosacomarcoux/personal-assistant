@@ -23,6 +23,7 @@ log = logging.getLogger(__name__)
 
 PAGE = Path(__file__).with_name("static") / "talk.html"
 HOME = Path(__file__).with_name("static") / "home.html"
+ICON_V = "2"  # bump when the icon changes, so phones fetch the new one
 PRIVACY = Path(__file__).parent.parent / "docs" / "privacy.html"
 FILE_DAYS = 7  # download links for documents stop working after this
 MAX_AUDIO = 15 * 1024 * 1024
@@ -89,7 +90,9 @@ class WebApp:
                              web.get("/api/pending", self.api(self.pending)),
                              web.get("/api/key", self.api(self.new_key)),
                              web.get("/manifest.webmanifest", self.manifest),
-                             web.get(r"/icon-{size:\d+}.png", self.icon)])
+                             web.get(r"/icon-{size:\d+}.png", self.icon),
+                             web.get("/apple-touch-icon.png", self.touch_icon),
+                             web.get("/apple-touch-icon-precomposed.png", self.touch_icon)])
         self.home = getattr(bot, "home", None) or home.Home(bot)
         self.runner: web.AppRunner | None = None
 
@@ -123,7 +126,8 @@ class WebApp:
 
     # ------------------------------------------------------ home panel
     async def home_page(self, request):
-        html = HOME.read_text(encoding="utf-8").replace("{{APP_NAME}}", self.config.assistant_name)
+        html = (HOME.read_text(encoding="utf-8").replace("{{APP_NAME}}", self.config.assistant_name)
+                .replace("{{ICON_V}}", ICON_V))
         return web.Response(text=html, content_type="text/html", headers={"Cache-Control": "no-cache"})
 
     async def manifest(self, request):
@@ -133,14 +137,19 @@ class WebApp:
         return web.json_response({
             "name": name, "short_name": name, "display": "standalone", "scope": "/",
             "background_color": "#4F9BE0", "theme_color": "#4F9BE0",
-            "icons": [{"src": f"/icon-{s}.png", "sizes": f"{s}x{s}", "type": "image/png"} for s in (192, 512)]},
+            "icons": [{"src": f"/icon-{s}.png?v={ICON_V}", "sizes": f"{s}x{s}", "type": "image/png"}
+                      for s in (192, 512)]},
             content_type="application/manifest+json")
 
     async def icon(self, request):
         if request.match_info["size"] not in ("180", "192", "512"):
             return web.Response(status=404)
         return web.FileResponse(HOME.with_name(f"icon-{request.match_info['size']}.png"),
-                                headers={"Cache-Control": "max-age=86400"})
+                                headers={"Cache-Control": "no-cache"})
+
+    async def touch_icon(self, request):
+        """Where iPhones look for the icon when a page doesn't say."""
+        return web.FileResponse(HOME.with_name("icon-180.png"), headers={"Cache-Control": "no-cache"})
 
     async def history(self, request):
         before = request.query.get("before", "")

@@ -1451,6 +1451,9 @@ def test_web_chat_app(tmp_path, monkeypatch):
             m = await (await c.get("/manifest.webmanifest")).json()
             assert m["name"] == "Jarvis" and m["display"] == "standalone" and "start_url" not in m
             assert (await c.get("/icon-180.png")).status == 200
+            assert (await c.get("/apple-touch-icon.png")).status == 200
+            assert 'href="/icon-180.png?v=' in page and "{{ICON_V}}" not in page
+            assert m["icons"][0]["src"].startswith("/icon-192.png?v=")
             assert (await c.get("/icon-999.png")).status == 404
             assert (await c.get("/api/history")).status == 403
             h = await (await c.get("/api/history", headers={"X-Key": key})).json()

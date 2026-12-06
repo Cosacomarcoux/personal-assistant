@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{APP_NAME}}</title>
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="apple-touch-icon" href="/icon-180.png?v={{ICON_V}}">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -19,6 +19,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;min-height:100%}
+html,body{overflow-x:hidden;-webkit-text-size-adjust:100%}
 body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--text);background:var(--base);-webkit-font-smoothing:antialiased}
 button,input{font:inherit}
 a{color:inherit}
@@ -30,7 +31,7 @@ a{color:inherit}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(29,78,216,.35)}100%{box-shadow:0 0 0 10px rgba(29,78,216,0)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.cloud,.now-dot{animation:none!important}}
-main{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px 110px}
+main{position:relative;z-index:1;overflow-wrap:anywhere;max-width:480px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px 110px}
 .top{display:flex;align-items:center;justify-content:space-between;min-height:44px;color:var(--ink)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700}
 .logo{width:34px;height:34px;border-radius:12px;background:var(--accent);color:var(--accentInk);display:flex;align-items:center;justify-content:center;font-weight:800}
@@ -70,7 +71,7 @@ h2{margin:28px 0 12px;font-size:13px;line-height:18px;font-weight:700;letter-spa
 .ts{font-size:11px;line-height:14px;opacity:.7;margin-top:4px;text-align:right}
 .composer{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,rgba(0,0,0,.06))}
 .composer form{max-width:480px;margin:0 auto;display:flex;gap:10px;align-items:center}
-.composer input{flex:1;min-width:0;height:56px;padding:0 18px;border-radius:28px;border:1px solid var(--cardBorder);background:var(--card);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:var(--text);font-size:15px}
+.composer input{flex:1;min-width:0;height:56px;padding:0 18px;border-radius:28px;border:1px solid var(--cardBorder);background:var(--card);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:var(--text);font-size:16px}
 .composer input::placeholder{color:var(--muted)}
 .round{flex:none;width:56px;height:56px;border:0;border-radius:50%;background:var(--accent);color:var(--accentInk);display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none}
 .back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 8px;border-radius:22px;background:var(--card);text-decoration:none;color:var(--ink);font-size:15px;font-weight:700}
@@ -96,7 +97,7 @@ h2{margin:28px 0 12px;font-size:13px;line-height:18px;font-weight:700;letter-spa
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:10;max-width:calc(100% - 32px);background:#13233A;color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.2);display:none}
 .spinner{width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;display:inline-block;vertical-align:middle}
 .addrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.addrow input{flex:1 1 140px;min-width:0;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.7);color:#13233A}
+.addrow input{flex:1 1 140px;min-width:0;height:44px;padding:0 14px;font-size:16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.7);color:#13233A}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .err{background:#FDE2DE;color:#8A1C0F;border-radius:14px;padding:12px 14px;font-size:14px;font-weight:600;margin-top:16px}
 </style>
