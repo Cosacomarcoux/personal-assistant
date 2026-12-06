@@ -78,7 +78,6 @@ HELP = """¡Hola! Soy tu secretario. Hablame normal, por ejemplo:
 • "Gasté 15.000 en el súper"
 • "Buscá en internet…"
 • Mandame una foto o un PDF y te digo qué es
-También podés mandarme audios, y te contesto con audio.
 
 Comandos:
 /briefing – tu resumen del día ahora
@@ -86,8 +85,6 @@ Comandos:
 /connect_google – conectar Gmail, Calendar y Drive
 /skills – qué puedo hacer
 /panel – tu panel: agenda, correo, envíos y proyectos
-/talk – modo manos libres
-/voice – respuestas con voz sí/no
 /reset – borrar la memoria de la charla (tareas y notas quedan)"""
 
 
@@ -104,7 +101,8 @@ class Bot:
     def __init__(self, config: Config):
         self.config = config
         self.db = DB(config.data_dir / "assistant.db")
-        self.skills = load_skills(config.enabled_skills, self.db, config)
+        self.skills = load_skills(config.enabled_skills + (["voice"] if config.voice_enabled else []),
+                                  self.db, config)
         self.agent = Agent(config, self.db, self.skills)
         self.briefing = briefing_prompt(config.enabled_skills)
         self.home = Home(self)  # data behind the home panel
@@ -378,7 +376,7 @@ class Bot:
             return
         t1 = time.monotonic()
         await self.send_reply(chat_id, reply, bot)  # text first: shows up while the audio is made
-        if voice.wants_voice(self.voice_mode(), spoken) and self.config.openai_api_key:
+        if self.config.voice_enabled and voice.wants_voice(self.voice_mode(), spoken) and self.config.openai_api_key:
             try:
                 await bot.send_chat_action(chat_id, ChatAction.RECORD_VOICE)
                 audio = await voice.speak(self.config, reply.text,
@@ -490,6 +488,9 @@ class Bot:
 
     async def on_voice(self, update: Update, ctx):
         if not await self.guard(update):
+            return
+        if not self.config.voice_enabled:
+            await update.message.reply_text("No escucho audios: escribime y te contesto.")
             return
         chat_id = update.effective_chat.id
         media = update.message.voice or update.message.audio
@@ -698,8 +699,9 @@ class Bot:
         app.add_handler(CommandHandler("connect_google", self.on_connect_google))
         app.add_handler(CommandHandler("connect_strava", self.on_connect_strava))
         app.add_handler(CommandHandler("review", self.on_review))
-        app.add_handler(CommandHandler("voice", self.on_voice_setting))
-        app.add_handler(CommandHandler("talk", self.on_talk))
+        if self.config.voice_enabled:
+            app.add_handler(CommandHandler("voice", self.on_voice_setting))
+            app.add_handler(CommandHandler("talk", self.on_talk))
         app.add_handler(CommandHandler("panel", self.on_panel))
         app.add_handler(CommandHandler(["connect_microsoft", "connect_onedrive"], self.on_connect_microsoft))
         app.add_handler(CallbackQueryHandler(self.on_button))

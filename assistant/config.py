@@ -62,6 +62,8 @@ class Config:
     # Where briefings, reminders and reviews go: auto (Telegram if set up, else Teams),
     # telegram, teams or both.
     notify_channel: str = field(default_factory=lambda: _env("NOTIFY_CHANNEL", "auto"))
+    # Voice (listening to audios, spoken replies, hands-free page). Off unless VOICE=on.
+    voice_enabled: bool = field(default_factory=lambda: _env("VOICE", "off").lower() in ("on", "1", "true", "yes"))
     # Voice messages are transcribed with OpenAI's speech-to-text API. Empty = voice off.
     openai_api_key: str = field(default_factory=lambda: _env("OPENAI_API_KEY", ""))
     transcribe_model: str = field(

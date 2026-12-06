@@ -68,9 +68,6 @@ h2{margin:28px 0 12px;font-size:13px;line-height:18px;font-weight:700;letter-spa
 .bubble{overflow-wrap:anywhere}
 .bubble a,.me a{color:inherit;text-decoration:underline}
 .ts{font-size:11px;line-height:14px;opacity:.7;margin-top:4px;text-align:right}
-.recbar{flex:1;min-width:0;height:56px;padding:0 8px 0 18px;border-radius:28px;background:var(--card);border:1px solid var(--cardBorder);display:flex;align-items:center;gap:10px;color:var(--text);font-size:15px;font-weight:600}
-.recdot{width:10px;height:10px;border-radius:50%;background:#DC2626;animation:blink 1s infinite}
-@keyframes blink{50%{opacity:.25}}
 .composer{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,rgba(0,0,0,.06))}
 .composer form{max-width:480px;margin:0 auto;display:flex;gap:10px;align-items:center}
 .composer input{flex:1;min-width:0;height:56px;padding:0 18px;border-radius:28px;border:1px solid var(--cardBorder);background:var(--card);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:var(--text);font-size:15px}
@@ -110,10 +107,8 @@ h2{margin:28px 0 12px;font-size:13px;line-height:18px;font-weight:700;letter-spa
 <div class="composer" id="composer">
 <form id="chatform">
 <label for="msg" class="sr">Mensaje</label>
-<input id="msg" type="text" autocomplete="off" placeholder="Escribile o mandale un audio…">
-<div class="recbar" id="recbar" hidden><span class="recdot" aria-hidden="true"></span><span id="rectime" style="flex:1">Grabando 0:00</span><button type="button" class="iconbtn" id="reccancel" aria-label="Cancelar el audio"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-<button type="button" class="round" id="mic" aria-label="Grabar un audio"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg></button>
-<button class="round" id="send" type="submit" aria-label="Enviar" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+<input id="msg" type="text" autocomplete="off" placeholder="Escribile a {{APP_NAME}}…">
+<button class="round" id="send" type="submit" aria-label="Enviar"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
 </form>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -137,7 +132,6 @@ async function renewKey() {
 const $ = (id) => document.getElementById(id);
 const app = $("app");
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const talkUrl = () => (key && !inTelegram ? "/talk?k=" + encodeURIComponent(key) : "/talk");
 
 const I = {
   check: '<path d="M5 12l5 5 9-10"/>',
@@ -416,7 +410,7 @@ async function loadProject(id) {
 // ----------------------------------------------------------- chat view
 function renderChat() {
   const c = chatState;
-  let h = `<div class="top">${back}<a class="link" style="color:var(--ink)" href="${talkUrl()}">Manos libres</a></div>
+  let h = `<div class="top">${back}</div>
 <h1 style="margin-top:14px">${esc(appName)}</h1><p class="sub">La misma charla que en Telegram.</p>`;
   if (!c.msgs) { app.innerHTML = h + `<p class="sub" style="margin-top:16px"><span class="spinner"></span></p>`; return; }
   if (c.more) h += `<button class="btn ghost" style="width:100%;margin-top:16px" data-older="1">Ver mensajes anteriores</button>`;
@@ -428,7 +422,7 @@ function renderChat() {
     else if (m.role === "note") h += `<div class="small" style="text-align:center;color:var(--ink)">${esc(m.text)}</div>`;
     else h += `<div class="card bubble">${linkify(m.text)}<div class="ts">${esc(m.time)}</div></div>`;
   }
-  if (!c.msgs.length && !c.local.length) h += `<div class="card"><div class="empty">Todavía no hablaron. Escribile o mandale un audio.</div></div>`;
+  if (!c.msgs.length && !c.local.length) h += `<div class="card"><div class="empty">Todavía no hablaron. Escribile acá abajo.</div></div>`;
   for (const m of c.local) h += m.me ? `<div class="me">${esc(m.text)}</div>` : `<div class="card bubble">${esc(m.text)}</div>`;
   if (c.thinking) h += `<div class="card bubble"><span class="spinner"></span> Pensando…</div>`;
   h += c.pending.map((a) => `<div class="card"><div class="tag">${esc(a.tag)}</div><div class="t16">${esc(a.title)}</div>${a.detail ? `<div class="mut">${esc(a.detail)}</div>` : ""}<div class="btns"><button class="btn" data-act="approval" data-id="${a.id}" data-op="yes">Aprobar</button><button class="btn ghost" data-act="approval" data-id="${a.id}" data-op="no">Rechazar</button></div></div>`).join("");
@@ -472,79 +466,6 @@ async function sendChat(text) {
   }
 }
 
-// --------------------------------------------------------- voice notes
-let rec = null, actx = null;
-const REC_TYPE = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
-function composerMode(recording) {
-  $("msg").hidden = recording; $("recbar").hidden = !recording;
-  $("send").hidden = true; $("mic").hidden = false;
-  $("mic").setAttribute("aria-label", recording ? "Enviar el audio" : "Grabar un audio");
-  $("mic").innerHTML = recording ? svg("check", 22, 3) : '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>';
-}
-async function micTap() {
-  if (rec) { stopRec(true); return; }
-  if (!navigator.mediaDevices || !window.MediaRecorder) { toast("Este navegador no puede grabar audio."); return; }
-  try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    actx.resume();  // unlocked by this tap, so the spoken reply can play later
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-    const recorder = new MediaRecorder(stream, REC_TYPE ? { mimeType: REC_TYPE } : undefined);
-    rec = { recorder, stream, chunks: [], started: Date.now(), send: true };
-    recorder.ondataavailable = (e) => e.data.size && rec && rec.chunks.push(e.data);
-    recorder.onstop = finishRec;
-    recorder.start();
-    rec.timer = setInterval(() => {
-      const secs = Math.floor((Date.now() - rec.started) / 1000);
-      $("rectime").textContent = `Grabando ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
-      if (secs >= 120) stopRec(true);
-    }, 250);
-    composerMode(true);
-    if (route().view !== "chat") location.hash = "#/chat";
-  } catch (e) {
-    rec = null;
-    toast("No pude usar el micrófono. Revisá el permiso en Configuración.");
-  }
-}
-function stopRec(send) {
-  if (!rec) return;
-  rec.send = send;
-  clearInterval(rec.timer);
-  try { rec.recorder.stop(); } catch (e) { finishRec(); }
-}
-async function finishRec() {
-  const r = rec; rec = null;
-  if (!r) return;
-  r.stream.getTracks().forEach((t) => t.stop());
-  composerMode(false);
-  if (!r.send || !r.chunks.length) return;
-  const blob = new Blob(r.chunks, { type: r.recorder.mimeType || REC_TYPE || "audio/mp4" });
-  const c = chatState;
-  c.local = [{ me: true, text: "🎤 Audio" }]; c.thinking = true;
-  if (route().view === "chat" && c.msgs) { renderChat(); toBottom(); }
-  try {
-    const res = await fetch("/api/talk", { method: "POST", headers: { ...auth, "Content-Type": blob.type }, body: blob });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.error) throw new Error(data.error || "Error " + res.status);
-    c.local = []; c.thinking = false;
-    if (!data.heard) { toast("No escuché ninguna palabra."); }
-    await loadChat();
-    if (data.audio) playAudio(data.audio);
-  } catch (e) {
-    c.thinking = false; c.local.push({ me: false, text: "No pude escuchar el audio: " + e.message });
-    if (route().view === "chat") { renderChat(); toBottom(); }
-  }
-}
-async function playAudio(b64) {
-  try {
-    const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
-    const buf = await actx.decodeAudioData(bytes.buffer);
-    const src = actx.createBufferSource();
-    src.buffer = buf; src.connect(actx.destination); src.start();
-  } catch (e) { toast("No pude reproducir la respuesta."); }
-}
-$("mic").addEventListener("click", micTap);
-$("reccancel").addEventListener("click", () => stopRec(false));
-
 // -------------------------------------------------------------- routing
 function route() {
   const parts = location.hash.replace(/^#\/?/, "").split("/");
@@ -558,7 +479,7 @@ function show() {
   const r = route();
   chatLog = [];
   window.scrollTo(0, 0);
-  $("msg").placeholder = r.view === "proyecto" ? "Pedile algo para este proyecto…" : "Escribile o mandale un audio…";
+  $("msg").placeholder = r.view === "proyecto" ? "Pedile algo para este proyecto…" : `Escribile a ${appName}…`;
   if (r.view === "chat") { chatState.local = []; renderChat(); loadChat(); }
   else if (r.view === "correo") loadMail();
   else if (r.view === "envios") loadShips();
@@ -591,13 +512,12 @@ async function ask(text) {
   if (route().view === "proyecto") { const id = route().id; projectCtx = await api("/api/projects/" + id).catch(() => projectCtx); renderProject(); }
   else { const keep = chatLog; S = await api("/api/home").catch(() => S); chatLog = keep; renderHome(); }
 }
-$("msg").addEventListener("input", () => { const has = !!$("msg").value.trim(); $("send").hidden = !has; $("mic").hidden = has; });
 $("msg").addEventListener("focus", () => { if (route().view === "chat") setTimeout(toBottom, 300); });
 $("chatform").addEventListener("submit", (e) => {
   e.preventDefault();
   const text = $("msg").value.trim();
   if (!text) return;
-  $("msg").value = ""; $("send").hidden = true; $("mic").hidden = false;
+  $("msg").value = "";
   ask(text);
 });
 

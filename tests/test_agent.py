@@ -344,6 +344,7 @@ def test_voice_settings_tool(tmp_path, monkeypatch):
     from assistant import voice
     from assistant.skills.base import ToolContext
     agent, db, _ = make(tmp_path, [])
+    agent = Agent(agent.config, db, load_skills(["voice"], db, agent.config), client=agent.client)
     ctx = ToolContext(db=db, config=agent.config, chat_id=1)
     out = agent.tools["voice_settings"].handler({"voice": "nova", "style": "Very happy"}, ctx)
     assert out["voice"] == "nova" and out["style"] == "Very happy" and out["replies"] == "auto"
@@ -361,11 +362,11 @@ def test_voice_settings_tool(tmp_path, monkeypatch):
     assert seen["voice"] == "nova" and seen["instructions"].startswith("Very happy")
 
 
-def test_voice_skill_always_loaded(tmp_path):
+def test_core_skills_and_voice_off_by_default(tmp_path):
     cfg = Config()
     db = DB(tmp_path / "t.db")
     names = [s.name for s in load_skills(["tasks"], db, cfg)]
-    assert names == ["Tasks & reminders", "Voice", "Projects"]
+    assert names == ["Tasks & reminders", "Projects"] and cfg.voice_enabled is False
 
 
 def test_spoken_turn_is_fast(tmp_path):
@@ -411,6 +412,7 @@ def test_web_talk(tmp_path, monkeypatch):
 
     agent, db, client = make(tmp_path, [([text("Du har gym kl 18.")], "end_turn")])
     agent.config.telegram_token, agent.config.owner_id = "123:abc", 42
+    agent.config.voice_enabled = True
 
     async def fake_transcribe(cfg, audio, filename):
         assert audio == b"sound" and filename == "talk.webm"
@@ -1512,3 +1514,25 @@ def test_voice_errors_are_explained_and_model_falls_back(monkeypatch):
     assert asyncio.run(voice.transcribe(cfg, b"x")) == "hola" and calls == ["gpt-old-transcribe", "whisper-1"]
     assert "saldo" in voice.explain(429, '{"error": {"code": "insufficient_quota"}}')
     assert "no es válida" in voice.explain(401, "")
+
+
+def test_voice_off_redirects_and_politely_declines(tmp_path, monkeypatch):
+    from aiohttp.test_utils import TestClient, TestServer
+    from assistant import web
+    bot, _ = _home_bot(tmp_path, monkeypatch)
+    replies = []
+
+    async def reply_text(text, **kw):
+        replies.append(text)
+    update = NS(effective_user=NS(id=7), effective_chat=NS(id=7), message=NS(reply_text=reply_text, voice=object()))
+    asyncio.run(bot.on_voice(update, NS(bot=None)))
+    assert replies == ["No escucho audios: escribime y te contesto."]
+
+    async def run():
+        async with TestClient(TestServer(web.WebApp(bot).app)) as c:
+            r = await c.get("/talk?k=abc", allow_redirects=False)
+            assert r.status == 302 and r.headers["Location"] == "/home?k=abc"
+            assert (await c.post("/api/talk", data=b"x")).status == 404
+            page = await (await c.get("/home")).text()
+            assert 'id="mic"' not in page and "Escribile a" in page
+    asyncio.run(run())

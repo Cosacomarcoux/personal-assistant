@@ -253,9 +253,13 @@ class WebApp:
         return web.Response(text="This assistant is private to its owner. No data is shared or sold.")
 
     async def page(self, request):
+        if not self.config.voice_enabled:
+            raise web.HTTPFound("/home" + (f"?{request.query_string}" if request.query_string else ""))
         return web.FileResponse(PAGE, headers={"Cache-Control": "no-cache"})
 
     async def talk(self, request):
+        if not self.config.voice_enabled:
+            return web.json_response({"error": "Los audios están apagados."}, status=404)
         if not self.authorized(request):
             return web.json_response({"error": "Not allowed. Open this page from Telegram or "
                                                "the /talk link."}, status=403)

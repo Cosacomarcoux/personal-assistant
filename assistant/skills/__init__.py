@@ -49,7 +49,7 @@ AVAILABLE = {
     "journal": JournalSkill,
     "projects": ProjectsSkill,
 }
-CORE = ["voice", "projects"]  # always on, whatever ENABLED_SKILLS says
+CORE = ["projects"]  # always on, whatever ENABLED_SKILLS says (voice: VOICE=on)
 
 
 def load_skills(names: list[str], db, config) -> list[Skill]:
