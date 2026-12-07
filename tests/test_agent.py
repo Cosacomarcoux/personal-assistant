@@ -1142,6 +1142,7 @@ def test_calendar_search_covers_long_periods(tmp_path, monkeypatch):
     assert len(found) == 60 and all("Snöläge" in e["title"] for e in found)  # every match, no cut
     assert cal.calls[0]["q"] == "Snöläge"
     everything = gw.calendar_list_events({"start": "2026-10-01", "end": "2027-12-31"}, ctx)
+    everything = [e for e in everything if "clashes" not in e]  # the fake events overlap
     assert len(everything) == gw.MAX_EVENTS + 1 and "there are more" in everything[-1]["note"]  # says so
 
 
@@ -1672,3 +1673,42 @@ def test_expense_categories_spanish_and_custom(tmp_path, monkeypatch):
             g = await (await c.get("/api/expenses", headers=signed)).json()
             assert any(x["category"] == "Mascotas" for x in g["items"])   # the expense keeps its category
     asyncio.run(run())
+
+
+def test_web_searches_are_remembered_so_jarvis_does_not_take_them_back(tmp_path):
+    search = [NS(type="server_tool_use", id="srv1", name="web_search", input={"query": "River semifinal horario"}),
+              NS(type="web_search_tool_result", tool_use_id="srv1", content=[
+                  NS(type="web_search_result", title="River vs Racing: horario y TV", url="https://www.ole.com.ar/river/x"),
+                  NS(type="web_search_result", title="Fixture", url="https://www.tycsports.com/y")]),
+              text("River juega el miércoles a las 21:30 por ESPN.")]
+    agent, db, client = make(tmp_path, [
+        (search, "end_turn"),
+        ([text("Sí, eso lo busqué.")], "end_turn"),
+    ])
+    asyncio.run(agent.handle(1, "¿cuándo juega River?"))
+    assert [m["role"] for m in db.history(1, 10)] == ["user", "searches", "assistant"]
+    asyncio.run(agent.handle(1, "¿eso lo buscaste o lo inventaste?"))
+    sent = client.calls[1]["messages"]
+    assert [m["role"] for m in sent] == ["user", "assistant", "user"]
+    first = sent[0]["content"]
+    assert "búsquedas en internet que hiciste" in first and "River semifinal horario" in first
+    assert "www.ole.com.ar" in first
+    assert "búsquedas en internet" in client.calls[1]["system"][0]["text"]
+    # The panel chat does not show the bookkeeping row.
+    assert all(r["role"] != "searches" for r in db.query(
+        "SELECT role FROM messages WHERE role IN ('user','assistant','event')"))
+
+
+def test_calendar_clashes_are_flagged():
+    from assistant.skills.google_workspace import find_clashes
+    ev = [
+        {"id": "a", "title": "Entrenamiento", "start": "2026-12-07T18:00:00-03:00", "end": "2026-12-07T19:30:00-03:00"},
+        {"id": "b", "title": "Dentista", "start": "2026-12-07T19:00:00-03:00", "end": "2026-12-07T19:45:00-03:00"},
+        {"id": "c", "title": "Cena", "start": "2026-12-07T19:45:00-03:00", "end": "2026-12-07T21:00:00-03:00"},
+        {"id": "d", "title": "Cumple Cruz", "start": "2026-12-07", "end": "2026-12-08"},
+        {"id": "e", "title": "Dentista", "start": "2026-12-07T19:00:00-03:00", "end": "2026-12-07T19:45:00-03:00"},
+    ]
+    c = find_clashes(ev)
+    assert len(c) == 1 and c[0]["first"] == "Entrenamiento" and c[0]["second"] == "Dentista"
+    assert c[0]["first_time"] == "18:00–19:30" and set(c[0]["ids"]) == {"a", "b"}
+    assert find_clashes([ev[0], ev[2], ev[3]]) == []   # back-to-back and all-day don't clash

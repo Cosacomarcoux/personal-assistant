@@ -154,12 +154,16 @@ class Home:
         except Exception:
             log.exception("Could not read today's calendar")
             return []
+        from .skills.google_workspace import find_clashes
+        events = events if isinstance(events, list) else []
+        clashing = {i for c in find_clashes(events) for i in c["ids"]}
         out = []
-        for e in events if isinstance(events, list) else []:
+        for e in events:
             if "title" not in e:
                 continue
             start_s = e["start"] or ""
-            out.append({"time": start_s[11:16] if "T" in start_s else "Todo el día", "title": e["title"]})
+            out.append({"time": start_s[11:16] if "T" in start_s else "Todo el día", "title": e["title"],
+                        "clash": e.get("id") in clashing})
         return out[:6]
 
     def tasks(self) -> list[dict]:

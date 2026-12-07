@@ -30,7 +30,8 @@ log = logging.getLogger("assistant")
 # What the morning briefing checks, per skill. Only switched-on skills are asked about,
 # so the briefing never lists things the assistant can't see.
 BRIEFING_PARTS = [
-    ("google", "today's calendar events and important unread emails from the last 24 hours "
+    ("google", "today's calendar events (say clearly if any of them overlap) and important "
+               "unread emails from the last 24 hours "
                "(skip newsletters/promotions)"),
     ("outlook", "today's Outlook events and important Outlook emails"),
     ("tasks", "open tasks that are due soon or overdue, and today's reminders"),

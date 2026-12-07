@@ -128,6 +128,7 @@ body.chatting .composer{display:block}
 .bd{flex:none;color:var(--muted);font-size:13px;font-weight:600}
 .bday.today .bd{color:var(--accent)}
 .bday.today .bn::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:middle;transform:translateY(-1px)}
+.clash{margin-left:8px;padding:1px 7px;border-radius:999px;background:#FDECEC;color:#B42318;font-size:11px;font-weight:700;letter-spacing:.02em;vertical-align:1px}
 .linkbtn{border:0;background:none;padding:6px 0;font:inherit;font-size:13px;font-weight:700;color:var(--accent);cursor:pointer}
 .addrow input{flex:1 1 140px;min-width:0;height:44px;padding:0 14px;font-size:16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.7);color:#13233A}
 body.chatting .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
@@ -286,7 +287,7 @@ function renderHome() {
   if (n) h += `<h2>Para resolver</h2><div class="stack">${s.actions.map(actionCard).join("")}</div>`;
   h += `<h2>Tus paneles</h2><div class="grid2">`;
   h += `<div class="card"><div class="label">Hoy</div><div class="stack" style="margin-top:10px">${
-    s.agenda.length ? s.agenda.map((e) => `<div><div class="small" style="font-weight:700;color:var(--accent)">${esc(e.time)}</div><div class="t15" style="font-weight:600">${esc(e.title)}</div></div>`).join("")
+    s.agenda.length ? s.agenda.map((e) => `<div><div class="small" style="font-weight:700;color:var(--accent)">${esc(e.time)}${e.clash ? `<span class="clash">se pisa</span>` : ""}</div><div class="t15" style="font-weight:600">${esc(e.title)}</div></div>`).join("")
     : `<div class="small">${s.mail.connected ? "Nada agendado hoy." : "Conectá Google con /connect_google para ver tu agenda."}</div>`}</div></div>`;
   const b = s.birthdays[0];
   h += `<div class="card" style="display:flex;flex-direction:column"><div class="label">Cumpleaños</div>${

@@ -1,6 +1,7 @@
 """The 'brain': talks to Claude, runs tools, and asks for approval when needed."""
 import asyncio
 import json
+from urllib.parse import urlparse
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -22,6 +23,38 @@ def is_old_event(row: dict) -> bool:
     """Button notes saved by older versions as if the assistant had written them."""
     text = row.get("content") or ""
     return row["role"] == "assistant" and (text.startswith("(Tarea #") or text.startswith("(Desde el panel:"))
+
+
+def collect_searches(blocks, found: dict) -> None:
+    """Web searches in one API response: the query and the sources that came back."""
+    for b in blocks:
+        kind = getattr(b, "type", "")
+        if kind == "server_tool_use" and getattr(b, "name", "") == "web_search":
+            query = (getattr(b, "input", None) or {}).get("query", "")
+            found.setdefault(b.id, {"query": query, "sources": []})["query"] = query
+        elif kind == "web_search_tool_result":
+            entry = found.setdefault(getattr(b, "tool_use_id", ""), {"query": "", "sources": []})
+            content = getattr(b, "content", None)
+            if isinstance(content, list):
+                entry["sources"] = [{"title": (getattr(r, "title", "") or "")[:90],
+                                     "url": getattr(r, "url", "") or ""} for r in content[:5]]
+            else:
+                entry["error"] = True
+
+
+def searches_note(raw: str) -> str:
+    try:
+        items = json.loads(raw)
+    except ValueError:
+        return "búsquedas en internet hechas para la respuesta que sigue."
+    parts = []
+    for it in items:
+        if it.get("error"):
+            parts.append(f"«{it.get('query', '')}» (la búsqueda falló)")
+            continue
+        srcs = "; ".join(f"{s['title']} — {urlparse(s['url']).netloc}" for s in it.get("sources", []) if s.get("url"))
+        parts.append(f"«{it.get('query', '')}»" + (f" → {srcs}" if srcs else ""))
+    return "búsquedas en internet que hiciste para la respuesta que sigue: " + " | ".join(parts)
 
 
 @dataclass
@@ -80,6 +113,10 @@ Rules:
 - Lines in [Registro de la app: …] are facts the app recorded when the user tapped a button
   (a task ticked off, mail archived, a reminder accepted). They are true, you did not write
   them, and you must not "correct" them. To know the current state, check with your tools.
+- A [Registro de la app: búsquedas en internet …] line right before one of your earlier
+  replies lists the web searches you really did for it and the sources you got. That reply
+  was checked: do not take it back or call it invented. Only replies with no such line and
+  no tool results behind them were not checked.
 - Earlier user messages start with [when they were sent], added by the system; use it to
   tell what "today" or "tomorrow" meant back then. Older turns keep only the text.
 - Some actions (sending email, creating/deleting events, etc.) need the user's approval.
@@ -128,7 +165,7 @@ Rules:
         blocks: the assistant can then see what it actually checked, instead of
         only its own earlier claims.
         """
-        rows = self.db.history(chat_id, self.config.history_turns * 3)
+        rows = self.db.history(chat_id, self.config.history_turns * 4)
         while rows and rows[0]["role"] != "user":  # never start mid-turn
             rows.pop(0)
         tool_rows = [i for i, r in enumerate(rows) if r["role"] == "tools"]
@@ -150,6 +187,8 @@ Rules:
                 add_text("user", f"[Registro de la app: {row['content'].strip('()')}]")
             elif row["role"] == "assistant":
                 add_text("assistant", row["content"])
+            elif row["role"] == "searches":
+                add_text("user", "[Registro de la app: " + searches_note(row["content"]) + "]")
             elif i in detailed:
                 for step in json.loads(row["content"]):
                     msgs.append({"role": "assistant", "content": [
@@ -190,6 +229,7 @@ Rules:
         pending: list[int] = []
         files: list = []
         steps: list[list[dict]] = []  # tool calls per step, saved with the turn
+        searches: dict[str, dict] = {}  # web searches (run by Anthropic, not by our tools)
         final_text = ""
         system = self.system_prompt(spoken)  # build once: must stay identical within a turn
         # Voice: think less and answer shorter, so the spoken reply arrives fast.
@@ -214,6 +254,7 @@ Rules:
             text = "".join(b.text for b in resp.content if b.type == "text").strip()
             if text:
                 final_text = text
+            collect_searches(resp.content, searches)
 
             if resp.stop_reason == "pause_turn":  # long web search: just continue
                 messages.append({"role": "assistant", "content": resp.content})
@@ -253,6 +294,9 @@ Rules:
             self.db.add_message(chat_id, "user", (record_as or user_text) + note)
             if steps:  # what was actually checked, so later turns can rely on it
                 self.db.add_message(chat_id, "tools", json.dumps(steps, ensure_ascii=False, default=str))
+            if searches:  # so a later turn knows this reply was really looked up
+                self.db.add_message(chat_id, "searches",
+                                    json.dumps(list(searches.values()), ensure_ascii=False))
             self.db.add_message(chat_id, "assistant", final_text)
         return AgentReply(final_text, pending, files)
 

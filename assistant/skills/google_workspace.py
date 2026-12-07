@@ -228,7 +228,61 @@ def calendar_list_events(args, ctx):
                                "Use a shorter period or a query to see the rest."})
     if failed:
         events.append({"note": f"Could not read calendar(s): {', '.join(failed)}"})
+    if not search and (clashes := find_clashes(events)):  # a schedule, not a search
+        events.append({"clashes": clashes,
+                       "note": "These events overlap each other: point it out to the user."})
     return events or "No events in that period."
+
+
+def find_clashes(events: list[dict]) -> list[dict]:
+    """Timed events that overlap each other (all-day events never clash)."""
+    timed = []
+    for e in events:
+        if not isinstance(e, dict) or "T" not in (e.get("start") or "") or "T" not in (e.get("end") or ""):
+            continue
+        try:
+            a, b = datetime.fromisoformat(e["start"]), datetime.fromisoformat(e["end"])
+        except ValueError:
+            continue
+        if a.tzinfo is None or b.tzinfo is None:
+            continue
+        timed.append((a, b, e))
+    timed.sort(key=lambda t: t[0])
+    unique, same = [], set()
+    for t in timed:  # the same event shown on two calendars counts once
+        if (t[2].get("title"), t[0], t[1]) not in same:
+            same.add((t[2].get("title"), t[0], t[1]))
+            unique.append(t)
+    timed = unique
+    out, seen = [], set()
+    for i, (a1, b1, e1) in enumerate(timed):
+        for a2, b2, e2 in timed[i + 1:]:
+            if a2 >= b1:
+                break
+            key = (e1.get("id"), e2.get("id"))
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append({"first": e1.get("title"), "second": e2.get("title"),
+                        "first_time": f"{a1:%H:%M}–{b1:%H:%M}", "second_time": f"{a2:%H:%M}–{b2:%H:%M}",
+                        "day": a2.date().isoformat(), "ids": [e1.get("id"), e2.get("id")]})
+    return out
+
+
+def _clash_note(new_start: str, new_end: str, title: str, ctx) -> str:
+    """After creating an event: say if it overlaps something already there."""
+    try:
+        found = calendar_list_events({"start": new_start, "end": new_end}, ctx)
+    except Exception:
+        return ""
+    if not isinstance(found, list):
+        return ""
+    others = [e for e in found if isinstance(e, dict) and "title" in e
+              and "T" in (e.get("start") or "") and e["title"] != title]
+    if not others:
+        return ""
+    names = ", ".join(f"'{e['title']}' ({e['start'][11:16]}–{e['end'][11:16]})" for e in others[:3])
+    return f" Heads-up: it overlaps with {names}; tell the user."
 
 
 def calendar_create_event(args, ctx):
@@ -254,7 +308,8 @@ def calendar_create_event(args, ctx):
             {"method": "popup", "minutes": max(0, min(40320, int(args["remind_minutes_before"])))}]}
     ev = svc.events().insert(calendarId=_calendar_id(svc, args.get("calendar")), body=body,
                              sendUpdates="all" if args.get("attendees") else "none").execute()
-    return f"Event created: {ev.get('htmlLink')}"
+    note = "" if args.get("all_day") else _clash_note(start["dateTime"], end["dateTime"], args["title"], ctx)
+    return f"Event created: {ev.get('htmlLink')}.{note}"
 
 
 def calendar_delete_event(args, ctx):
@@ -309,8 +364,9 @@ class GoogleSkill(Skill):
                 "Prefer gmail_create_draft when the user just wants a draft; use gmail_send "
                 "(needs approval) when they want it sent. Match the user's language and tone. "
                 "calendar_list_events reads ALL the user's calendars (e.g. 'Familj') and "
-                "tags each event with its calendar. Before creating an event, check for "
-                "conflicts. New events go to the primary calendar unless the user names one. "
+                "tags each event with its calendar and lists events that overlap under 'clashes': "
+                "always mention those. Before creating an event, check that time for "
+                "conflicts and warn the user if it overlaps something. New events go to the primary calendar unless the user names one. "
                 "Dates/times are ISO format in the user's timezone, e.g. 2026-10-21T14:00. "
                 "Things that repeat get repeat=yearly/monthly/weekly/daily (birthdays: an "
                 "all-day yearly event; paying salaries on the 5th: a monthly event). Use "
