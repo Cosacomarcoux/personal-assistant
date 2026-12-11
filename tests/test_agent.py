@@ -139,11 +139,53 @@ def test_prompt_caching(tmp_path):
     asyncio.run(agent.handle(1, "hello"))
     call = client.calls[0]
     assert call["cache_control"] == {"type": "ephemeral"}
-    stable, now = call["system"]
+    stable, rare = call["system"]
     assert stable["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
-    # the time changes every minute, so it must not be inside the cached block
-    assert "Current date and time" not in stable["text"] and "Current date and time" in now["text"]
-    assert "cache_control" not in now
+    assert "cache_control" not in rare and "expense categories" in rare["text"]
+    # the time changes every minute: it goes in the new message, after everything cached
+    assert agent.now_line()[:-8] not in stable["text"] + rare["text"]
+    assert call["messages"][-1]["content"].startswith("[Now: ") and call["messages"][-1]["content"].endswith("\nhello")
+
+
+def test_history_prefix_is_stable_between_messages(tmp_path):
+    """The system prompt and the earlier conversation must not change from one message to
+    the next, or the cache is rewritten at full price each time."""
+    agent, db, client = make(tmp_path, [([text(f"a{n}")], "end_turn") for n in range(60)])
+    for n in range(60):
+        asyncio.run(agent.handle(1, f"q{n}"))
+    def plain(msgs):  # breakpoints don't change what is cached; a lone text block == a string
+        out = []
+        for m in msgs:
+            c = m["content"]
+            if isinstance(c, list):
+                c = [{k: v for k, v in b.items() if k != "cache_control"} for b in c]
+                if len(c) == 1 and c[0]["type"] == "text":
+                    c = c[0]["text"]
+            out.append({"role": m["role"], "content": c})
+        return out
+
+    same, moved = 0, 0
+    for prev, cur in zip(client.calls, client.calls[1:]):
+        assert prev["system"] == cur["system"]
+        old = plain(prev["messages"][:-1])  # the history before the previous message
+        if plain(cur["messages"])[:len(old)] == old:
+            same += 1
+        else:
+            moved += 1
+    # history_turns=20 -> up to 80 rows, cut every 40 rows (20 messages here): 120 rows in all
+    assert moved <= 2 and same >= 56
+    # ...and that history ends with a cache breakpoint, so the next message reads it from the cache
+    last = client.calls[-1]["messages"][-2]["content"]
+    assert last[-1]["cache_control"] == {"type": "ephemeral"}
+
+
+def test_history_window_is_bounded(tmp_path):
+    agent, db, _ = make(tmp_path, [])
+    limit = agent.config.history_turns * 4
+    for n in range(limit + 7):
+        db.add_message(1, "user" if n % 2 == 0 else "assistant", f"m{n}")
+    rows = db.history_block(1, limit, limit // 2)
+    assert limit // 2 < len(rows) <= limit and rows[-1]["content"] == f"m{limit + 6}"
 
 
 def test_system_prompt_identical_within_turn(tmp_path):
@@ -376,8 +418,21 @@ def test_spoken_turn_is_fast(tmp_path):
     assert fast["output_config"] == {"effort": "low"} and "read aloud" in fast["system"][1]["text"]
     asyncio.run(agent.handle(1, "hej"))
     normal = client.calls[1]
-    assert "output_config" not in normal and "read aloud" not in normal["system"][1]["text"]
+    assert normal["output_config"] == {"effort": "medium"}
+    assert "read aloud" not in normal["system"][-1]["text"]
     assert fast["system"][0] == normal["system"][0]  # cached part unchanged
+
+
+def test_effort_and_model_settings(tmp_path):
+    from assistant.agent import effort_for
+    assert effort_for("claude-sonnet-5-5", "low") == {"output_config": {"effort": "low"}}
+    assert effort_for("claude-haiku-4-5", "low") == {}  # that model rejects effort
+    assert effort_for("claude-sonnet-5-5", "off") == {} and effort_for("claude-sonnet-5-5", "") == {}
+    agent, db, client = make(tmp_path, [([text("ok")], "end_turn")])
+    asyncio.run(agent.handle(1, "briefing", model="claude-haiku-5-5", effort="low"))
+    assert client.calls[0]["model"] == "claude-haiku-5-5"
+    assert client.calls[0]["output_config"] == {"effort": "low"}
+    assert Config().light_model == "claude-haiku-5-5"
 
 
 def _signed_init_data(token, user_id, auth_date=None):
@@ -585,7 +640,8 @@ def test_photo_attachment(tmp_path):
     img = {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": "AAA="}}
     asyncio.run(agent.handle(1, "Översätt", attachments=[img]))
     sent = client.calls[0]["messages"][-1]["content"]
-    assert sent[0] == img and sent[1]["text"].startswith("[") and sent[1]["text"].endswith("] hej\n\nÖversätt")
+    assert sent[0] == img and sent[1]["text"].startswith("[") and "] hej\n\n[Now: " in sent[1]["text"]
+    assert sent[1]["text"].endswith("]\nÖversätt")
     assert db.history(1, 10)[-2]["content"] == "Översätt [attached 1 file(s)]"
 
 
@@ -756,7 +812,8 @@ def test_next_turn_sees_what_was_checked(tmp_path):
     call, result = msgs[1]["content"][0], msgs[2]["content"][0]
     assert call == {"type": "tool_use", "id": "t1", "name": "reminder_list", "input": {}}
     assert result["tool_use_id"] == "t1" and "Book lung check-up" in result["content"]
-    assert msgs[3] == {"role": "assistant", "content": "You have one reminder: book lung check-up."}
+    assert msgs[3] == {"role": "assistant", "content": [  # end of history: cache breakpoint
+        {"type": "text", "text": "You have one reminder: book lung check-up.", "cache_control": {"type": "ephemeral"}}]}
     assert msgs[0]["content"].startswith("[") and msgs[0]["content"].endswith("] what reminders do I have?")
     assert "Only say you checked" in client.calls[2]["system"][0]["text"]
 
@@ -772,7 +829,9 @@ def test_tool_history_is_bounded(tmp_path):
     msgs = agent._history_messages(1)
     assert _roles_alternate(msgs)
     ids = [b["id"] for m in msgs if isinstance(m["content"], list) for b in m["content"] if b["type"] == "tool_use"]
-    assert ids == [f"t{n}" for n in range(2, agent_mod.TOOL_TURNS + 2)]  # only the latest turns keep tools
+    # only the latest turns keep tools: TOOL_TURNS + 2 = 8 tool turns, cut in steps of 3 -> the last 5
+    assert ids == [f"t{n}" for n in range(3, agent_mod.TOOL_TURNS + 2)]
+    assert agent_mod.TOOL_TURNS - agent_mod.TOOL_STEP < len(ids) <= agent_mod.TOOL_TURNS
     db.execute("DELETE FROM messages WHERE content IN ('q0')")  # history now starts at a tools row
     assert _roles_alternate(agent._history_messages(1))
 
@@ -1030,7 +1089,7 @@ def test_teams_chat_and_approval(tmp_path, monkeypatch):
     url, sent = FakeTeamsHttp.posts[-1]
     assert url == "https://smba.example/v3/conversations/conv-1/activities" and sent["text"] == "Hej Fabian!"
     assert bot.db.get("teams_ref") == {"serviceUrl": "https://smba.example/", "conversation": "conv-1"}
-    assert bot.agent.client.calls[0]["messages"][-1]["content"] == "hej"  # HTML stripped
+    assert bot.agent.client.calls[0]["messages"][-1]["content"].split("\n", 1)[1] == "hej"  # HTML stripped
     asyncio.run(bot.teams.process(_activity("mejla anna")))
     card = FakeTeamsHttp.posts[-1][1]["attachments"][0]
     assert card["contentType"] == "application/vnd.microsoft.card.adaptive"

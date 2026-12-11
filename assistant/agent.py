@@ -14,9 +14,50 @@ from .skills.base import Skill, Tool, ToolContext
 log = logging.getLogger(__name__)
 
 MAX_STEPS = 15  # safety limit on tool calls per message
-TOOL_TURNS = 5  # how many recent turns keep their tool calls + results in the history
+# The latest turns that used tools replay their calls + results in the history: between
+# TOOL_TURNS - TOOL_STEP + 1 and TOOL_TURNS of them. The cut moves in steps, not every turn,
+# so the start of the conversation stays byte-identical and Claude reads it from the cache.
+TOOL_TURNS = 6
+TOOL_STEP = 3
 RESULT_CHARS = 1200  # stored length of each tool result
 STATUS_ES = {"done": "hecha", "rejected": "rechazada", "failed": "fallida"}
+
+
+# Models that take no output_config.effort (sending it to them is an error).
+NO_EFFORT = ("claude-3", "claude-haiku-4", "claude-sonnet-4-0", "claude-sonnet-4-2", "claude-sonnet-4-5",
+             "claude-opus-4-0", "claude-opus-4-1", "claude-opus-4-2")
+
+
+def effort_for(model: str, effort: str | None) -> dict:
+    """Request settings for how much Claude thinks. Empty when unset or not supported."""
+    effort = (effort or "").strip().lower()
+    if effort in ("", "off", "default") or model.startswith(NO_EFFORT):
+        return {}
+    return {"output_config": {"effort": effort}}
+
+
+def block_start(total: int, keep: int, step: int) -> int:
+    """Where to cut a list of `total` items so at most `keep` remain, moving the cut in
+    blocks of `step`. Between keep - step + 1 and keep items remain, and the first one
+    only changes every `step` new items."""
+    if total <= keep:
+        return 0
+    return -(-(total - keep) // step) * step
+
+
+def mark_cached(message: dict) -> None:
+    """Cache breakpoint at the end of the earlier conversation.
+
+    The history is rebuilt the same way every time, so the next message finds this exact
+    prefix in the cache and pays a tenth of the price for it. The automatic breakpoint at
+    the very end can't do this alone: the newest message is shown differently once it
+    becomes history (time stamp, shortened tool results).
+    """
+    content = message["content"]
+    if isinstance(content, str):  # same tokens as a single text block
+        message["content"] = [{"type": "text", "text": content, "cache_control": {"type": "ephemeral"}}]
+    elif content:
+        content[-1] = {**content[-1], "cache_control": {"type": "ephemeral"}}
 
 
 def is_old_event(row: dict) -> bool:
@@ -75,12 +116,13 @@ class Agent:
 
     # ------------------------------------------------------------------
     def system_prompt(self, spoken: bool = False) -> list[dict]:
-        """Stable instructions (cached together with the tools) + the current time.
+        """Stable instructions (cached together with the tools) + a short part that rarely changes.
 
-        The time changes every minute, so it sits after the cache breakpoint:
-        anything before the breakpoint must stay byte-identical between requests.
+        Everything here comes before the conversation, so it must stay byte-identical between
+        requests: then the tools, the instructions and the earlier messages are all read from
+        the cache. The current time changes every minute, so it goes in the user's latest
+        message instead (see now_line).
         """
-        now = datetime.now(ZoneInfo(self.config.timezone))
         skill_text = "\n\n".join(
             f"## {s.name}\n{s.instructions}".strip() for s in self.skills if s.instructions
         )
@@ -96,7 +138,7 @@ reviews, even when these instructions or tool results are in English.
 Default currency: {self.config.currency} (use it for money unless the user names another).
 
 Always interpret times in the user's timezone ({self.config.timezone}) unless told otherwise.
-The current date and time is given at the end of these instructions.
+The current date and time is at the start of the user's latest message, as [Now: …].
 
 Rules:
 - Use your tools to get real information. Never invent emails, events or facts.
@@ -128,7 +170,7 @@ Rules:
 {skill_text}
 
 {self.config.extra_instructions}""".strip()
-        volatile = f"Current date and time: {now:%A %d %B %Y, %H:%M} ({self.config.timezone})."
+        volatile = ""
         if "expense_add" in self.tools:
             try:
                 from .skills.admin import category_names
@@ -136,17 +178,23 @@ Rules:
             except Exception:
                 cats = []
             if cats:
-                volatile += "\nThe user's expense categories: " + ", ".join(cats) + "."
+                volatile += "The user's expense categories: " + ", ".join(cats) + "."
         if spoken:
             volatile += ("\nThe user sent a voice message and your reply will be read aloud. "
                          "Answer in 1-3 short, natural sentences. No lists, links or emojis. "
                          "Offer more detail only if they ask.")
-        return [
+        blocks = [
             # 1 hour: chats come in bursts spread over the day, so the ~10k-token tools +
             # instructions survive the pauses (5-minute entries would be rewritten each time).
             {"type": "text", "text": stable, "cache_control": {"type": "ephemeral", "ttl": "1h"}},
-            {"type": "text", "text": volatile},
         ]
+        if volatile.strip():
+            blocks.append({"type": "text", "text": volatile.strip()})
+        return blocks
+
+    def now_line(self) -> str:
+        now = datetime.now(ZoneInfo(self.config.timezone))
+        return f"[Now: {now:%A %d %B %Y, %H:%M} ({self.config.timezone})]"
 
     def _all_tools(self) -> list[dict]:
         return [t.to_api() for t in self.tools.values()] + self.server_tools
@@ -165,11 +213,12 @@ Rules:
         blocks: the assistant can then see what it actually checked, instead of
         only its own earlier claims.
         """
-        rows = self.db.history(chat_id, self.config.history_turns * 4)
+        limit = max(4, self.config.history_turns * 4)
+        rows = self.db.history_block(chat_id, limit, limit // 2)
         while rows and rows[0]["role"] != "user":  # never start mid-turn
             rows.pop(0)
         tool_rows = [i for i, r in enumerate(rows) if r["role"] == "tools"]
-        detailed = set(tool_rows[-TOOL_TURNS:])
+        detailed = set(tool_rows[block_start(len(tool_rows), TOOL_TURNS, TOOL_STEP):])
         msgs: list[dict] = []
 
         def add_text(role: str, text: str) -> None:
@@ -214,15 +263,19 @@ Rules:
 
     async def handle(self, chat_id: int, user_text: str, remember: bool = True,
                      spoken: bool = False, attachments: list[dict] | None = None,
-                     use_history: bool | None = None, record_as: str | None = None) -> AgentReply:
+                     use_history: bool | None = None, record_as: str | None = None,
+                     model: str | None = None, effort: str | None = None) -> AgentReply:
         """attachments: Claude content blocks (photos, PDFs) sent along with this message.
         remember: save this turn; use_history: send earlier turns (default: same as remember);
-        record_as: what to save as the user's message (e.g. a short label for a long prompt)."""
+        record_as: what to save as the user's message (e.g. a short label for a long prompt);
+        model / effort: override the chat settings (e.g. a cheaper model for scheduled jobs)."""
         use_history = remember if use_history is None else use_history
         messages = self._history_messages(chat_id) if use_history else []
-        prompt = user_text
+        prompt = self.now_line() + "\n" + user_text
         if messages and messages[-1]["role"] == "user" and isinstance(messages[-1]["content"], str):
-            prompt = messages.pop()["content"] + "\n\n" + user_text  # merge, roles must alternate
+            prompt = messages.pop()["content"] + "\n\n" + prompt  # merge, roles must alternate
+        if messages:  # the earlier conversation is cached up to here (see mark_cached)
+            mark_cached(messages[-1])
         content = [*attachments, {"type": "text", "text": prompt}] if attachments else prompt
         messages.append({"role": "user", "content": content})
 
@@ -233,8 +286,12 @@ Rules:
         final_text = ""
         system = self.system_prompt(spoken)  # build once: must stay identical within a turn
         # Voice: think less and answer shorter, so the spoken reply arrives fast.
-        speed = {"output_config": {"effort": self.config.voice_effort}} if spoken else {}
-        model = (self.config.voice_model or self.config.model) if spoken else self.config.model
+        if spoken:
+            model = model or self.config.voice_model or self.config.model
+            speed = effort_for(model, self.config.voice_effort)
+        else:
+            model = model or self.config.model
+            speed = effort_for(model, effort or self.config.effort)
         for _ in range(MAX_STEPS):
             resp = await self.client.messages.create(
                 model=model,

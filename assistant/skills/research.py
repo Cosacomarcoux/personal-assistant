@@ -64,4 +64,4 @@ class ResearchSkill(Skill):
 
     def server_tools(self):
         # Anthropic runs the search for us; billed per search on your API account.
-        return [{"type": "web_search_20250305", "name": "web_search", "max_uses": 5}]
+        return [{"type": "web_search_20250305", "name": "web_search", "max_uses": 3}]
