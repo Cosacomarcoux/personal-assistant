@@ -1635,8 +1635,10 @@ def test_national_teams_card_on_home(tmp_path, monkeypatch):
     now = datetime(2026, 12, 11, 10, 0, tzinfo=h.tz)
     monkeypatch.setattr(home_mod.Home, "now", lambda self: now)
     sq = h.squads()
-    leonas, leones = sq["teams"]
-    assert [leonas["name"], leones["name"]] == ["Leonas", "Leones"]
+    leonas, leones, river, boca = sq["teams"]
+    assert [t["name"] for t in sq["teams"]] == ["Leonas", "Leones", "River", "Boca"]
+    assert river["items"][0]["rival"] == "Rosario Central" and "TNT Sports" in river["items"][0]["tv"]
+    assert boca["items"] == []                                                       # nothing announced yet
     first = leonas["items"][0]
     assert first["rival"] == "China" and first["when"] == "Mañana" and first["time"] == "21:30"
     assert first["tournament"] == "FIH Pro League" and "ESPN 2" in first["tv"]
@@ -1655,7 +1657,9 @@ def test_national_teams_card_on_home(tmp_path, monkeypatch):
               "tournament": "Amistoso", "place": "", "tv": ""},
              {"team": "otros", "date": "2027-03-02", "time": "10:00", "rival": "X"},
              {"team": "leones", "date": "2020-01-01", "time": "10:00", "rival": "Viejo"},
-             {"team": "leones", "date": "no", "rival": "Y"}]
+             {"team": "leones", "date": "no", "rival": "Y"},
+             {"team": "boca", "date": "2027-02-07", "time": "17:00", "rival": "Talleres",
+              "tournament": "Liga Profesional", "place": "La Bombonera", "tv": "ESPN Premium"}]
     client = FakeClient([([NS(type="server_tool_use", name="web_search", id="s1", input={"query": "q"}),
                            text(json.dumps(found))], "end_turn")])
     bot.agent.client = client
@@ -1668,6 +1672,7 @@ def test_national_teams_card_on_home(tmp_path, monkeypatch):
     chile = [m for m in items if m["rival"] == "Chile"][0]
     assert chile["time"] == "" and chile["tournament"] == "Amistoso"
     assert not any(m["rival"] in ("X", "Viejo", "Y") for t in h.squads(per_team=40)["teams"] for m in t["items"])
+    assert h.squads()["teams"][3]["items"][0]["rival"] == "Talleres"
     assert asyncio.run(h.refresh_squads()) is False and len(client.calls) == 1        # once a day
     bot.config.squads_on = False
     assert h.squads() is None

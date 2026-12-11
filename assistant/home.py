@@ -43,9 +43,9 @@ MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agost
 MAIL_EVERY = timedelta(minutes=10)  # don't re-read the inbox more often than this
 WEATHER_EVERY = 30 * 60
 TEAM_EVERY = 6 * 3600  # how often to re-read players' birthdays from the gym system
-SQUADS_FILE = Path(__file__).with_name("selecciones.json")  # season fixture checked by hand
+SQUADS_FILE = Path(__file__).with_name("selecciones.json")  # fixture checked by hand
 SQUADS_EVERY = 24 * 3600  # look the fixture up on the web at most once a day
-SQUADS = {"leonas": "Leonas", "leones": "Leones"}
+SQUADS = {"leonas": "Leonas", "leones": "Leones", "river": "River", "boca": "Boca"}
 GIFT_DAYS = 5  # remind to buy a present this many days before a birthday
 CLASSIFY_BATCH = 25
 
@@ -70,17 +70,21 @@ useful, what you suggest ("Trae 6 fechas de partido. ¿Las agendo?").
 ("Responder", "Agendar fechas", "Cargar gasto"), else "".
 Answer with the JSON array only, no other text."""
 
-SQUADS_PROMPT = """You keep a fixture of Argentina's national field hockey teams: "leonas" (women)
-and "leones" (men). Use web_search (Argentine sports media, FIH, the Argentine hockey federation)
-to find every match they play from today on, for the next 8 months, in any competition
-(FIH Pro League, World Cup, Pan American Games, friendlies...).
+SQUADS_PROMPT = """You keep the fixture of the user's teams:
+- "leonas" and "leones": Argentina's women's and men's national field hockey teams (FIH Pro League,
+  World Cup, Pan American Games, friendlies...).
+- "river" and "boca": the first football teams of River Plate and Boca Juniors (Liga Profesional,
+  Copa Libertadores, Copa Argentina, Trofeo de Campeones, Supercopa, summer friendlies...).
+Use web_search (Argentine sports media, FIH, the Argentine hockey federation, the clubs) to find the
+next matches of each team from today on: at most the next 6 per team, within the next 8 months.
 Return one JSON object per match:
-{"team": "leonas|leones", "date": "YYYY-MM-DD", "time": "HH:MM" (kick-off in Argentina time,
- "" if not announced), "rival": opponent in Spanish, "tournament": short name,
+{"team": "leonas|leones|river|boca", "date": "YYYY-MM-DD", "time": "HH:MM" (kick-off in Argentina
+ time, "" if not announced), "rival": opponent in Spanish, "tournament": short name,
  "place": "city, country" (or stadium), "tv": channels or streaming that show it in Argentina
  ("" if unknown)}.
-Only facts you read in the search results; leave a field "" when unsure. Times must be
-Argentina time (UTC-3): convert if the source gives another time zone.
+Only facts you read in the search results; leave a field "" when unsure, and leave a team out when
+it has no match announced. Times must be Argentina time (UTC-3): convert if the source gives
+another time zone.
 Answer with the JSON array only, no other text."""
 
 
@@ -415,7 +419,7 @@ class Home:
         out.sort(key=lambda b: (b["days"], b["name"]))
         return {"items": out, "within": within, "ok": ok or rows is not None}
 
-    # ------------------------------------------- Leonas and Leones (Argentina)
+    # ------------------------------- Leonas, Leones, River and Boca: next matches
     def squad_matches(self) -> list[dict]:
         """The checked-by-hand season fixture, updated with what the daily web search found."""
         try:
@@ -430,7 +434,7 @@ class Home:
         return sorted(merged.values(), key=lambda m: (m["date"], m.get("time") or "99:99"))
 
     def squads(self, per_team: int = 4) -> dict | None:
-        """Upcoming matches of the Leonas and the Leones, with tournament and where to watch."""
+        """Upcoming matches of the user's teams (Leonas, Leones, River, Boca): tournament, where to watch."""
         if not self.config.squads_on:
             return None
         now = self.now()
@@ -472,14 +476,14 @@ class Home:
         try:
             for _ in range(3):  # the web search may pause a long turn; let it go on
                 resp = await self.bot.agent.client.messages.create(
-                    model=cfg.model, max_tokens=4000, system=SQUADS_PROMPT, messages=messages,
-                    tools=[{"type": "web_search_20250305", "name": "web_search", "max_uses": 6}])
+                    model=cfg.model, max_tokens=6000, system=SQUADS_PROMPT, messages=messages,
+                    tools=[{"type": "web_search_20250305", "name": "web_search", "max_uses": 8}])
                 text = "".join(getattr(b, "text", "") for b in resp.content if getattr(b, "type", "") == "text")
                 if resp.stop_reason != "pause_turn":
                     break
                 messages = messages + [{"role": "assistant", "content": resp.content}]
         except Exception as e:
-            log.info("Could not look the national teams' fixture up: %s", e)
+            log.info("Could not look the teams' fixture up: %s", e)
             self.db.set("squads_found", {**last, "at": self.now().timestamp()})  # try again tomorrow
             return False
         matches = [m for m in (clean_match(x, today) for x in parse_json_array(text)) if m]

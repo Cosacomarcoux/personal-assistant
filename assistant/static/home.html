@@ -309,12 +309,12 @@ function renderHome() {
       : `<div class="small" style="margin-top:6px">No pude leer el sistema del gimnasio. Reviso más tarde.</div>`;
     h += `</div>`;
   }
-  // Leonas and Leones: next matches, tournament and where to watch
+  // Leonas, Leones, River and Boca: next matches, tournament and where to watch
   const sq = s.squads;
   if (sq) {
-    const open = homeUi.squadsOpen, hidden = sq.teams.reduce((n, t) => n + Math.max(0, t.items.length - 2), 0);
-    h += `<div class="card slim" style="margin-top:12px"><div class="label">Selecciones · hockey</div>`;
-    h += sq.teams.map((t) => `<div class="sqh">${esc(t.name)}</div>${t.items.length ? (open ? t.items : t.items.slice(0, 2)).map((m) => `<div class="sq${m.today ? " today" : ""}"><div class="sqt"><span class="bn">vs ${esc(m.rival)}</span><span class="bd">${esc(m.when)}${m.time ? " · " + esc(m.time) : " · hora a confirmar"}</span></div><div class="small">${[m.tournament, m.place, m.tv ? "TV: " + m.tv : ""].filter(Boolean).map(esc).join(" · ")}</div></div>`).join("") : `<div class="small">Sin partidos anunciados por ahora.</div>`}`).join("");
+    const open = homeUi.squadsOpen, hidden = sq.teams.reduce((n, t) => n + Math.max(0, t.items.length - 1), 0);
+    h += `<div class="card slim" style="margin-top:12px"><div class="label">Tus equipos</div>`;
+    h += sq.teams.map((t) => `<div class="sqh">${esc(t.name)}</div>${t.items.length ? (open ? t.items : t.items.slice(0, 1)).map((m) => `<div class="sq${m.today ? " today" : ""}"><div class="sqt"><span class="bn">vs ${esc(m.rival)}</span><span class="bd">${esc(m.when)}${m.time ? " · " + esc(m.time) : " · hora a confirmar"}</span></div><div class="small">${[m.tournament, m.place, m.tv ? "TV: " + m.tv : ""].filter(Boolean).map(esc).join(" · ")}</div></div>`).join("") : `<div class="small">Sin partidos anunciados por ahora.</div>`}`).join("");
     if (hidden > 0) h += `<button class="linkbtn" data-squadsopen="1">${open ? "Ver menos" : "Ver más partidos"}</button>`;
     if (sq.checked) h += `<div class="small" style="margin-top:4px">Fixture revisado el ${esc(sq.checked)}</div>`;
     h += `</div>`;

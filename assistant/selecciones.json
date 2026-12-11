@@ -1,6 +1,6 @@
 {
  "checked": "2026-12-11",
- "sources": "La Nación (8 y 9/12/2026), ESPN (10/12/2026), Canal C y Diario Uno; etapas: Hockey Australia",
+ "sources": "La Nación (8 y 9/12/2026), ESPN (10/12/2026), Canal C y Diario Uno; etapas: Hockey Australia; River y Boca: La Nación (8/12/2026), El Gráfico (Boca campeón de la Copa Argentina el 2/12)",
  "matches": [
   {
    "team": "leonas",
@@ -320,6 +320,16 @@
    "tournament": "FIH Pro League",
    "place": "'s-Hertogenbosch, Países Bajos",
    "tv": "ESPN · Disney+ (a confirmar)",
+   "result": ""
+  },
+  {
+   "team": "river",
+   "date": "2026-12-12",
+   "time": "19:00",
+   "rival": "Rosario Central",
+   "tournament": "Final del Torneo Clausura",
+   "place": "La Plata (Estadio Diego Armando Maradona)",
+   "tv": "ESPN Premium · TNT Sports",
    "result": ""
   }
  ]
