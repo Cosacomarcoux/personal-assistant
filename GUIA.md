@@ -147,3 +147,15 @@ torneo, dónde se juega y por qué canal se ve. Viene prendido.
 - **Querés que piense mejor**: cambiá `MODEL=claude-sonnet-5-5` (cuesta más).
 
 > Los audios están apagados. Si algún día los querés, se prenden con `VOICE=on` y una `OPENAI_API_KEY` en Railway.
+
+## Cuánto cuesta y cómo mantenerlo barato
+
+- **Railway**: unos USD 5 por mes (plan Hobby). En **Usage** ves cuánto usa Jarvis.
+- **Claude**: lo ves en platform.claude.com → **Usage**. Lo que más pesa es el modelo de `MODEL`:
+  - `claude-haiku-5-5`: el más barato, pocos centavos por día.
+  - `claude-sonnet-5-5`: piensa mejor, cuesta unas 20 veces más.
+- Ordenar los mails, el resumen de la mañana y el semanal usan siempre `LIGHT_MODEL`
+  (por defecto `claude-haiku-5-5`), aunque el chat use otro modelo.
+- `EFFORT=low` hace que piense menos antes de contestar (más barato); `medium` es el normal.
+- Cada función de `ENABLED_SKILLS` agrega texto a cada mensaje: dejá solo las que usás.
+- Buscar en internet cuesta más que una respuesta común: como mucho hace 3 búsquedas por pregunta.

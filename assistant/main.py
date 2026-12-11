@@ -600,7 +600,9 @@ class Bot:
         if not self.targets():
             return
         try:  # saved, so a reply like "thanks" or "move that" knows what it said
-            reply = await self.agent.handle(self.home_chat, prompt, use_history=use_history, record_as=label)
+            # Nobody is waiting for these: the cheaper model writes them (LIGHT_MODEL).
+            reply = await self.agent.handle(self.home_chat, prompt, use_history=use_history, record_as=label,
+                                            model=self.config.light_model or None)
         except Exception:
             log.exception("Scheduled %s failed", label)
             return

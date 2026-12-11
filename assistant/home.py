@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from . import google_auth
+from .agent import effort_for
 from .skills import admin as cats
 from .skills import projects as proj
 from .skills.base import ToolContext
@@ -691,8 +692,9 @@ class Home:
             lines = "\n".join(json.dumps({k: m[k] for k in ("id", "from", "subject", "snippet", "labels",
                                                              "unsubscribe")}, ensure_ascii=False) for m in batch)
             try:
+                model = self.config.light_model or self.config.model  # simple sorting: cheap model
                 resp = await self.bot.agent.client.messages.create(
-                    model=self.config.model, max_tokens=4000, system=CLASSIFY_PROMPT,
+                    model=model, max_tokens=4000, system=CLASSIFY_PROMPT, **effort_for(model, "low"),
                     messages=[{"role": "user", "content": f"Emails (one JSON per line):\n{lines}"}])
                 text = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text")
                 for x in parse_json_array(text):

@@ -21,6 +21,12 @@ def _list(value: str) -> list[str]:
 class Config:
     anthropic_api_key: str = field(default_factory=lambda: _env("ANTHROPIC_API_KEY", ""))
     model: str = field(default_factory=lambda: _env("MODEL", "claude-sonnet-5-5"))
+    # Cheaper model for the jobs that run by themselves: sorting new mail, the morning
+    # briefing and the weekly review. LIGHT_MODEL=same value as MODEL to use the chat model.
+    light_model: str = field(default_factory=lambda: _env("LIGHT_MODEL", "claude-haiku-5-5"))
+    # How hard Claude thinks before answering a chat message: low, medium, high (or off =
+    # the model's own default). Less thinking = fewer tokens billed.
+    effort: str = field(default_factory=lambda: _env("EFFORT", "medium"))
     telegram_token: str = field(default_factory=lambda: _env("TELEGRAM_BOT_TOKEN", ""))
     # Only this Telegram user may talk to the bot. Leave empty on first run:
     # the bot will tell you your ID.

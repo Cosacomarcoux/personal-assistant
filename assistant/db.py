@@ -76,5 +76,16 @@ class DB:
         )
         return list(reversed(rows))
 
+    def history_block(self, chat_id: int, limit: int, step: int) -> list[dict]:
+        """The latest `limit` rows at most, cut in blocks of `step` rows: the first row only
+        changes every `step` new rows, so the start of the conversation sent to Claude stays
+        the same between messages and is read from the cache (at a tenth of the price)."""
+        total = self.query("SELECT COUNT(*) AS n FROM messages WHERE chat_id=?", (chat_id,))[0]["n"]
+        start = 0 if total <= limit else -(-(total - limit) // max(1, step)) * max(1, step)
+        return self.query(
+            "SELECT role, content, created_at FROM messages WHERE chat_id=? ORDER BY id LIMIT -1 OFFSET ?",
+            (chat_id, start),
+        )
+
     def clear_history(self, chat_id: int) -> None:
         self.execute("DELETE FROM messages WHERE chat_id=?", (chat_id,))

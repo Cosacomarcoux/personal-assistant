@@ -168,7 +168,7 @@ Just chat normally. Useful commands:
 **Make it yours:** set `EXTRA_INSTRUCTIONS` in Railway, e.g.
 `I work at X. Reply to emails in English unless they wrote in Chinese. Keep my mornings before 10:00 free.`
 
-**Costs:** Railway is about $5/month. Claude API use is pay-per-use; light daily use is usually a few dollars a month. To make it cheaper, set `MODEL=claude-haiku-5-5`. For a smarter assistant, set `MODEL=claude-opus-5-5`.
+**Costs:** Railway is about $5/month. Claude API use is pay-per-use; light daily use is usually a few dollars a month. To make it cheaper, set `MODEL=claude-haiku-5-5`. For a smarter assistant, set `MODEL=claude-opus-5-5`. Mail sorting, the morning briefing and the weekly review always use `LIGHT_MODEL` (default `claude-haiku-5-5`), and `EFFORT` (default `medium`) sets how much Claude thinks before a chat reply. Fewer skills in `ENABLED_SKILLS` also means fewer tokens in every request. The instructions, the tools and the earlier conversation are cached, so each message pays full price only for what is new.
 
 ---
 
