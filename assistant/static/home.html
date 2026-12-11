@@ -129,12 +129,6 @@ body.chatting .composer{display:block}
 .bday.today .bd{color:var(--accent)}
 .bday.today .bn::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:middle;transform:translateY(-1px)}
 .clash{margin-left:8px;padding:1px 7px;border-radius:999px;background:#FDECEC;color:#B42318;font-size:11px;font-weight:700;letter-spacing:.02em;vertical-align:1px}
-.sqh{margin-top:10px;font-size:14px;line-height:20px;font-weight:800;color:var(--accent)}
-.sq{padding:7px 0;border-top:1px solid var(--line)}
-.sqh+.sq{border-top:0}
-.sqt{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;line-height:20px}
-.sq .small{font-size:12px;line-height:17px}
-.sq.today .bd{color:var(--accent)}
 .linkbtn{border:0;background:none;padding:6px 0;font:inherit;font-size:13px;font-weight:700;color:var(--accent);cursor:pointer}
 .addrow input{flex:1 1 140px;min-width:0;height:44px;padding:0 14px;font-size:16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.7);color:#13233A}
 body.chatting .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
@@ -265,7 +259,7 @@ const back = `<a class="back" href="#/">${svg("back")}Inicio</a>`;
 
 // ---------------------------------------------------------------- state
 let S = null;          // last /api/home answer
-let homeUi = { teamOpen: false, squadsOpen: false };
+let homeUi = { teamOpen: false };
 let chatLog = [];      // what was said in this visit: [{me, text}]
 let mailState = { filter: "imp", data: null, loading: false };
 let shipState = { sel: null, data: null };
@@ -307,16 +301,6 @@ function renderHome() {
     h += `<div class="card slim" style="margin-top:12px"><div class="label">Cumplen pronto · jugadoras</div>`;
     h += tb.items.length ? `<div class="bdays">${shown.map((p) => `<div class="bday${p.days === 0 ? " today" : ""}"><span class="bn">${esc(p.name)}${p.turns ? `<span class="ba">${esc(p.turns)}</span>` : ""}</span><span class="bd">${esc(p.label)}</span></div>`).join("")}</div>${more > 0 ? `<button class="linkbtn" data-teamopen="1">${open ? "Ver menos" : `Ver ${more} más`}</button>` : ""}`
       : `<div class="small" style="margin-top:6px">No pude leer el sistema del gimnasio. Reviso más tarde.</div>`;
-    h += `</div>`;
-  }
-  // Leonas, Leones, River and Boca: next matches, tournament and where to watch
-  const sq = s.squads;
-  if (sq) {
-    const open = homeUi.squadsOpen, hidden = sq.teams.reduce((n, t) => n + Math.max(0, t.items.length - 1), 0);
-    h += `<div class="card slim" style="margin-top:12px"><div class="label">Tus equipos</div>`;
-    h += sq.teams.map((t) => `<div class="sqh">${esc(t.name)}</div>${t.items.length ? (open ? t.items : t.items.slice(0, 1)).map((m) => `<div class="sq${m.today ? " today" : ""}"><div class="sqt"><span class="bn">vs ${esc(m.rival)}</span><span class="bd">${esc(m.when)}${m.time ? " · " + esc(m.time) : " · hora a confirmar"}</span></div><div class="small">${[m.tournament, m.place, m.tv ? "TV: " + m.tv : ""].filter(Boolean).map(esc).join(" · ")}</div></div>`).join("") : `<div class="small">Sin partidos anunciados por ahora.</div>`}`).join("");
-    if (hidden > 0) h += `<button class="linkbtn" data-squadsopen="1">${open ? "Ver menos" : "Ver más partidos"}</button>`;
-    if (sq.checked) h += `<div class="small" style="margin-top:4px">Fixture revisado el ${esc(sq.checked)}</div>`;
     h += `</div>`;
   }
   // shipments
@@ -703,8 +687,6 @@ app.addEventListener("click", async (e) => {
     catch (err) { toast(err.message); el.disabled = false; }
   } else if (d.teamopen) {
     homeUi.teamOpen = !homeUi.teamOpen; renderHome();
-  } else if (d.squadsopen) {
-    homeUi.squadsOpen = !homeUi.squadsOpen; renderHome();
   } else if (d.cat !== undefined) {
     gastos.cat = gastos.cat === d.cat ? "" : d.cat;
     app.querySelectorAll("[data-cat]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cat === gastos.cat)));

@@ -446,13 +446,6 @@ class Bot:
         if self.home.google_on():
             await self.home.refresh_mail(force=True)
 
-    async def job_squads(self, ctx=None):
-        """Keep the Leonas and Leones fixture on the panel up to date (at most one web look-up a day)."""
-        try:
-            await self.home.refresh_squads()
-        except Exception:
-            log.exception("Could not refresh the national teams' fixture")
-
     async def on_talk(self, update: Update, ctx):
         if not await self.guard(update):
             return
@@ -719,8 +712,6 @@ class Bot:
 
         app.job_queue.run_repeating(self.job_reminders, interval=30, first=10)
         app.job_queue.run_repeating(self.job_mail, interval=1800, first=120)
-        if self.config.squads_on and self.config.squads_search:
-            app.job_queue.run_repeating(self.job_squads, interval=6 * 3600, first=300)
         if briefing := self._hhmm(self.config.briefing_time):
             hh, mm = map(int, briefing.split(":"))
             app.job_queue.run_daily(self.job_briefing,
