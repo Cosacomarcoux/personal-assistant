@@ -10,7 +10,6 @@ import logging
 import re
 from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
-from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -43,9 +42,6 @@ MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agost
 MAIL_EVERY = timedelta(minutes=10)  # don't re-read the inbox more often than this
 WEATHER_EVERY = 30 * 60
 TEAM_EVERY = 6 * 3600  # how often to re-read players' birthdays from the gym system
-SQUADS_FILE = Path(__file__).with_name("selecciones.json")  # season fixture checked by hand
-SQUADS_EVERY = 24 * 3600  # look the fixture up on the web at most once a day
-SQUADS = {"leonas": "Leonas", "leones": "Leones"}
 GIFT_DAYS = 5  # remind to buy a present this many days before a birthday
 CLASSIFY_BATCH = 25
 
@@ -70,19 +66,6 @@ useful, what you suggest ("Trae 6 fechas de partido. ¿Las agendo?").
 ("Responder", "Agendar fechas", "Cargar gasto"), else "".
 Answer with the JSON array only, no other text."""
 
-SQUADS_PROMPT = """You keep a fixture of Argentina's national field hockey teams: "leonas" (women)
-and "leones" (men). Use web_search (Argentine sports media, FIH, the Argentine hockey federation)
-to find every match they play from today on, for the next 8 months, in any competition
-(FIH Pro League, World Cup, Pan American Games, friendlies...).
-Return one JSON object per match:
-{"team": "leonas|leones", "date": "YYYY-MM-DD", "time": "HH:MM" (kick-off in Argentina time,
- "" if not announced), "rival": opponent in Spanish, "tournament": short name,
- "place": "city, country" (or stadium), "tv": channels or streaming that show it in Argentina
- ("" if unknown)}.
-Only facts you read in the search results; leave a field "" when unsure. Times must be
-Argentina time (UTC-3): convert if the source gives another time zone.
-Answer with the JSON array only, no other text."""
-
 
 def day_label(d: date) -> str:
     return f"{DAYS[d.weekday()]} {d.day}"
@@ -101,27 +84,6 @@ def parse_json_array(text: str) -> list:
     except ValueError:
         return []
     return [x for x in data if isinstance(x, dict)]
-
-
-def clean_match(m: dict, today: date) -> dict | None:
-    """A match from the web search, only if every field makes sense (it is only shown, never acted on)."""
-    if str(m.get("team", "")).lower() not in SQUADS:
-        return None
-    try:
-        d = date.fromisoformat(str(m.get("date", "")))
-    except ValueError:
-        return None
-    if d < today or d > today + timedelta(days=366):
-        return None
-    t = str(m.get("time") or "")
-    if t and not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t):
-        t = ""
-    rival = str(m.get("rival") or "").strip()[:40]
-    if not rival:
-        return None
-    return {"team": str(m["team"]).lower(), "date": d.isoformat(), "time": t, "rival": rival,
-            "tournament": str(m.get("tournament") or "").strip()[:40],
-            "place": str(m.get("place") or "").strip()[:60], "tv": str(m.get("tv") or "").strip()[:60]}
 
 
 class Home:
@@ -174,7 +136,6 @@ class Home:
             "tasks": self.tasks(),
             "birthdays": self.birthdays(),
             "team_birthdays": team,
-            "squads": self.squads(),
             "expenses": self.expenses(),
             "shipments": [s for s in self.shipments() if not s["received"]][:3],
             "mail": mail,
@@ -414,81 +375,6 @@ class Home:
                         "label": "Hoy" if days == 0 else ("Mañana" if days == 1 else day_label(d))})
         out.sort(key=lambda b: (b["days"], b["name"]))
         return {"items": out, "within": within, "ok": ok or rows is not None}
-
-    # ------------------------------------------- Leonas and Leones (Argentina)
-    def squad_matches(self) -> list[dict]:
-        """The checked-by-hand season fixture, updated with what the daily web search found."""
-        try:
-            base = json.loads(SQUADS_FILE.read_text(encoding="utf-8")).get("matches", [])
-        except (OSError, ValueError):
-            base = []
-        found = (self.db.get("squads_found") or {}).get("matches") or []
-        merged = {(m["team"], m["date"]): m for m in base}
-        for m in found:  # newer news wins for the same team and day (times, TV, a moved match)
-            key = (m["team"], m["date"])
-            merged[key] = {**merged.get(key, {}), **{k: v for k, v in m.items() if v}}
-        return sorted(merged.values(), key=lambda m: (m["date"], m.get("time") or "99:99"))
-
-    def squads(self, per_team: int = 4) -> dict | None:
-        """Upcoming matches of the Leonas and the Leones, with tournament and where to watch."""
-        if not self.config.squads_on:
-            return None
-        now = self.now()
-        today = now.date()
-        teams, matches = [], self.squad_matches()
-        for key, name in SQUADS.items():
-            items = []
-            for m in matches:
-                if m["team"] != key:
-                    continue
-                d = date.fromisoformat(m["date"])
-                if d < today:
-                    continue
-                if d == today and m.get("time"):
-                    hh, mm = map(int, m["time"].split(":"))
-                    if now.replace(hour=hh, minute=mm, second=0, microsecond=0) + timedelta(hours=2) < now:
-                        continue  # over by now
-                when = "Hoy" if d == today else ("Mañana" if d == today + timedelta(days=1) else short_date(d))
-                items.append({"when": when, "time": m.get("time") or "", "rival": m.get("rival", ""),
-                              "tournament": m.get("tournament", ""), "place": m.get("place", ""),
-                              "tv": m.get("tv", ""), "today": d == today})
-                if len(items) >= per_team:
-                    break
-            teams.append({"key": key, "name": name, "items": items})
-        found = self.db.get("squads_found") or {}
-        return {"teams": teams, "checked": found.get("checked") or ""}
-
-    async def refresh_squads(self, force: bool = False) -> bool:
-        """Once a day, look the fixture up on the web (Claude + web search) and keep what is valid."""
-        cfg = self.config
-        if not (cfg.squads_on and cfg.squads_search) or (not cfg.anthropic_api_key and not force):
-            return False
-        last = self.db.get("squads_found") or {}
-        if not force and self.now().timestamp() - (last.get("at") or 0) < SQUADS_EVERY:
-            return False
-        today = self.now().date()
-        messages = [{"role": "user", "content": f"Today is {today.isoformat()}. Return the fixture."}]
-        text = ""
-        try:
-            for _ in range(3):  # the web search may pause a long turn; let it go on
-                resp = await self.bot.agent.client.messages.create(
-                    model=cfg.model, max_tokens=4000, system=SQUADS_PROMPT, messages=messages,
-                    tools=[{"type": "web_search_20250305", "name": "web_search", "max_uses": 6}])
-                text = "".join(getattr(b, "text", "") for b in resp.content if getattr(b, "type", "") == "text")
-                if resp.stop_reason != "pause_turn":
-                    break
-                messages = messages + [{"role": "assistant", "content": resp.content}]
-        except Exception as e:
-            log.info("Could not look the national teams' fixture up: %s", e)
-            self.db.set("squads_found", {**last, "at": self.now().timestamp()})  # try again tomorrow
-            return False
-        matches = [m for m in (clean_match(x, today) for x in parse_json_array(text)) if m]
-        if matches:
-            self.db.set("squads_found", {"at": self.now().timestamp(), "checked": short_date(today),
-                                         "matches": matches})
-        else:
-            self.db.set("squads_found", {**last, "at": self.now().timestamp()})
-        return bool(matches)
 
     # ----------------------------------------------- things to resolve
     def bills_due(self) -> list[dict]:
