@@ -123,6 +123,16 @@ Se activa con una misma clave en los dos servicios de Railway:
 Jarvis solo recibe nombre, día y edad (nunca teléfonos) y relee la lista cada 6 horas.
 Si el sistema está en otra dirección, poné `HOCKEYVIVO_URL` en Jarvis.
 
+### Leonas y Leones
+
+El panel muestra los próximos partidos de las dos selecciones: rival, día y hora (hora argentina),
+torneo, dónde se juega y por qué canal se ve. Viene prendido.
+
+- La lista de la temporada está en `assistant/selecciones.json` (revisada a mano).
+- Una vez por día Jarvis la busca en internet y corrige horarios, TV o partidos nuevos
+  (una consulta corta a Claude con búsqueda web). Para apagar esa búsqueda: `SELECCIONES_BUSCAR=off`.
+- Para sacar la tarjeta del panel: `SELECCIONES=off`.
+
 ## Seguridad
 
 - Mandar mails, archivar y crear o borrar eventos **siempre** te pide ✅ Aprobar / ❌ Rechazar.
