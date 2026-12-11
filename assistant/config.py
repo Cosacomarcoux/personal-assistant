@@ -43,6 +43,12 @@ class Config:
     # it must match JARVIS_KEY in the gym system's Railway variables.
     hockeyvivo_url: str = field(default_factory=lambda: _env("HOCKEYVIVO_URL", "https://hockeyvivo.up.railway.app"))
     hockeyvivo_key: str = field(default_factory=lambda: _env("HOCKEYVIVO_KEY", ""))
+    # Leonas and Leones card on the home panel (next matches, tournament, TV). SELECCIONES=off hides it.
+    squads_on: bool = field(default_factory=lambda: _env("SELECCIONES", "on").lower() in ("on", "1", "true", "yes"))
+    # Once a day Jarvis looks the fixture up on the web (one short Claude call with web search).
+    # SELECCIONES_BUSCAR=off keeps only the list that ships with the code.
+    squads_search: bool = field(
+        default_factory=lambda: _env("SELECCIONES_BUSCAR", "on").lower() in ("on", "1", "true", "yes"))
     # Daily briefing time, HH:MM in your timezone. "off" = no briefing.
     briefing_time: str = field(default_factory=lambda: _env("BRIEFING_TIME", "07:00"))
     # Weekly training review, sent on Sundays at HH:MM (needs the fitness skill). "off" = none.

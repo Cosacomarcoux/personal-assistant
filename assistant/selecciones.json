@@ -1,0 +1,326 @@
+{
+ "checked": "2026-12-11",
+ "sources": "La Nación (8 y 9/12/2026), ESPN (10/12/2026), Canal C y Diario Uno; etapas: Hockey Australia",
+ "matches": [
+  {
+   "team": "leonas",
+   "date": "2026-12-09",
+   "time": "21:30",
+   "rival": "China",
+   "tournament": "FIH Pro League",
+   "place": "Córdoba (Estadio Soledad García)",
+   "tv": "ESPN 2 · Disney+ Premium",
+   "result": ""
+  },
+  {
+   "team": "leonas",
+   "date": "2026-12-10",
+   "time": "21:30",
+   "rival": "Gran Bretaña",
+   "tournament": "FIH Pro League",
+   "place": "Córdoba (Estadio Soledad García)",
+   "tv": "ESPN 2 · Disney+ Premium",
+   "result": ""
+  },
+  {
+   "team": "leonas",
+   "date": "2026-12-12",
+   "time": "21:30",
+   "rival": "China",
+   "tournament": "FIH Pro League",
+   "place": "Córdoba (Estadio Soledad García)",
+   "tv": "ESPN 2 · Disney+ Premium",
+   "result": ""
+  },
+  {
+   "team": "leonas",
+   "date": "2026-12-13",
+   "time": "21:30",
+   "rival": "Gran Bretaña",
+   "tournament": "FIH Pro League",
+   "place": "Córdoba (Estadio Soledad García)",
+   "tv": "ESPN 2 · Disney+ Premium",
+   "result": ""
+  },
+  {
+   "team": "leonas",
+   "date": "2027-02-10",
+   "time": "",
+   "rival": "India",
+   "tournament": "FIH Pro League",
+   "place": "Rosario (Estadio Luciana Aymar)",
+   "tv": "ESPN 2 · Disney+ Premium",
+   "result": ""
+  },
+  {
+   "team": "leonas",
+   "date": "2027-02-11",
+   "time": "",
+   "rival": "Alemania",
+   "tournament": "FIH Pro League",
+   "place": "Rosario (Estadio Luciana Aymar)",
+   "tv": "ESPN 2 · Disney+ Premium",
+   "result": ""
+  },
+  {
+   "team": "leonas",
+   "date": "2027-02-13",
+   "time": "",
+   "rival": "India",
+   "tournament": "FIH Pro League",
+   "place": "Rosario (Estadio Luciana Aymar)",
+   "tv": "ESPN 2 · Disney+ Premium",
+   "result": ""
+  },
+  {
+   "team": "leonas",
+   "date": "2027-02-14",
+   "time": "",
+   "rival": "Alemania",
+   "tournament": "FIH Pro League",
+   "place": "Rosario (Estadio Luciana Aymar)",
+   "tv": "ESPN 2 · Disney+ Premium",
+   "result": ""
+  },
+  {
+   "team": "leonas",
+   "date": "2027-06-15",
+   "time": "16:30",
+   "rival": "España",
+   "tournament": "FIH Pro League",
+   "place": "Utrecht, Países Bajos",
+   "tv": "ESPN 2 · Disney+ Premium",
+   "result": ""
+  },
+  {
+   "team": "leonas",
+   "date": "2027-06-16",
+   "time": "16:30",
+   "rival": "España",
+   "tournament": "FIH Pro League",
+   "place": "Utrecht, Países Bajos",
+   "tv": "ESPN 2 · Disney+ Premium",
+   "result": ""
+  },
+  {
+   "team": "leonas",
+   "date": "2027-06-19",
+   "time": "11:00",
+   "rival": "Bélgica",
+   "tournament": "FIH Pro League",
+   "place": "Wavre, Bélgica",
+   "tv": "ESPN 2 · Disney+ Premium",
+   "result": ""
+  },
+  {
+   "team": "leonas",
+   "date": "2027-06-20",
+   "time": "11:00",
+   "rival": "Bélgica",
+   "tournament": "FIH Pro League",
+   "place": "Wavre, Bélgica",
+   "tv": "ESPN 2 · Disney+ Premium",
+   "result": ""
+  },
+  {
+   "team": "leonas",
+   "date": "2027-06-22",
+   "time": "08:00",
+   "rival": "Australia",
+   "tournament": "FIH Pro League",
+   "place": "Wavre, Bélgica",
+   "tv": "ESPN 2 · Disney+ Premium",
+   "result": ""
+  },
+  {
+   "team": "leonas",
+   "date": "2027-06-23",
+   "time": "04:30",
+   "rival": "Australia",
+   "tournament": "FIH Pro League",
+   "place": "Wavre, Bélgica",
+   "tv": "ESPN 2 · Disney+ Premium",
+   "result": ""
+  },
+  {
+   "team": "leonas",
+   "date": "2027-06-26",
+   "time": "09:00",
+   "rival": "Países Bajos",
+   "tournament": "FIH Pro League",
+   "place": "'s-Hertogenbosch, Países Bajos",
+   "tv": "ESPN 2 · Disney+ Premium",
+   "result": ""
+  },
+  {
+   "team": "leonas",
+   "date": "2027-06-27",
+   "time": "08:00",
+   "rival": "Países Bajos",
+   "tournament": "FIH Pro League",
+   "place": "'s-Hertogenbosch, Países Bajos",
+   "tv": "ESPN 2 · Disney+ Premium",
+   "result": ""
+  },
+  {
+   "team": "leones",
+   "date": "2026-12-09",
+   "time": "19:00",
+   "rival": "Francia",
+   "tournament": "FIH Pro League",
+   "place": "Córdoba (Estadio Soledad García)",
+   "tv": "ESPN · Disney+ (a confirmar)",
+   "result": "0-0"
+  },
+  {
+   "team": "leones",
+   "date": "2026-12-10",
+   "time": "19:00",
+   "rival": "Gran Bretaña",
+   "tournament": "FIH Pro League",
+   "place": "Córdoba (Estadio Soledad García)",
+   "tv": "ESPN · Disney+ (a confirmar)",
+   "result": ""
+  },
+  {
+   "team": "leones",
+   "date": "2026-12-12",
+   "time": "19:00",
+   "rival": "Francia",
+   "tournament": "FIH Pro League",
+   "place": "Córdoba (Estadio Soledad García)",
+   "tv": "ESPN · Disney+ (a confirmar)",
+   "result": ""
+  },
+  {
+   "team": "leones",
+   "date": "2026-12-13",
+   "time": "19:00",
+   "rival": "Gran Bretaña",
+   "tournament": "FIH Pro League",
+   "place": "Córdoba (Estadio Soledad García)",
+   "tv": "ESPN · Disney+ (a confirmar)",
+   "result": ""
+  },
+  {
+   "team": "leones",
+   "date": "2027-02-14",
+   "time": "11:00",
+   "rival": "Alemania",
+   "tournament": "FIH Pro League",
+   "place": "India",
+   "tv": "ESPN · Disney+ (a confirmar)",
+   "result": ""
+  },
+  {
+   "team": "leones",
+   "date": "2027-02-15",
+   "time": "11:00",
+   "rival": "India",
+   "tournament": "FIH Pro League",
+   "place": "India",
+   "tv": "ESPN · Disney+ (a confirmar)",
+   "result": ""
+  },
+  {
+   "team": "leones",
+   "date": "2027-02-17",
+   "time": "11:00",
+   "rival": "Alemania",
+   "tournament": "FIH Pro League",
+   "place": "India",
+   "tv": "ESPN · Disney+ (a confirmar)",
+   "result": ""
+  },
+  {
+   "team": "leones",
+   "date": "2027-02-18",
+   "time": "11:00",
+   "rival": "India",
+   "tournament": "FIH Pro League",
+   "place": "India",
+   "tv": "ESPN · Disney+ (a confirmar)",
+   "result": ""
+  },
+  {
+   "team": "leones",
+   "date": "2027-06-15",
+   "time": "10:00",
+   "rival": "España",
+   "tournament": "FIH Pro League",
+   "place": "Utrecht, Países Bajos",
+   "tv": "ESPN · Disney+ (a confirmar)",
+   "result": ""
+  },
+  {
+   "team": "leones",
+   "date": "2027-06-16",
+   "time": "10:00",
+   "rival": "España",
+   "tournament": "FIH Pro League",
+   "place": "Utrecht, Países Bajos",
+   "tv": "ESPN · Disney+ (a confirmar)",
+   "result": ""
+  },
+  {
+   "team": "leones",
+   "date": "2027-06-19",
+   "time": "08:30",
+   "rival": "Bélgica",
+   "tournament": "FIH Pro League",
+   "place": "Wavre, Bélgica",
+   "tv": "ESPN · Disney+ (a confirmar)",
+   "result": ""
+  },
+  {
+   "team": "leones",
+   "date": "2027-06-20",
+   "time": "08:30",
+   "rival": "Bélgica",
+   "tournament": "FIH Pro League",
+   "place": "Wavre, Bélgica",
+   "tv": "ESPN · Disney+ (a confirmar)",
+   "result": ""
+  },
+  {
+   "team": "leones",
+   "date": "2027-06-22",
+   "time": "13:00",
+   "rival": "Australia",
+   "tournament": "FIH Pro League",
+   "place": "Wavre, Bélgica",
+   "tv": "ESPN · Disney+ (a confirmar)",
+   "result": ""
+  },
+  {
+   "team": "leones",
+   "date": "2027-06-23",
+   "time": "13:30",
+   "rival": "Australia",
+   "tournament": "FIH Pro League",
+   "place": "Wavre, Bélgica",
+   "tv": "ESPN · Disney+ (a confirmar)",
+   "result": ""
+  },
+  {
+   "team": "leones",
+   "date": "2027-06-26",
+   "time": "09:00",
+   "rival": "Países Bajos",
+   "tournament": "FIH Pro League",
+   "place": "'s-Hertogenbosch, Países Bajos",
+   "tv": "ESPN · Disney+ (a confirmar)",
+   "result": ""
+  },
+  {
+   "team": "leones",
+   "date": "2027-06-27",
+   "time": "10:30",
+   "rival": "Países Bajos",
+   "tournament": "FIH Pro League",
+   "place": "'s-Hertogenbosch, Países Bajos",
+   "tv": "ESPN · Disney+ (a confirmar)",
+   "result": ""
+  }
+ ]
+}
