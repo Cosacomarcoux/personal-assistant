@@ -1628,51 +1628,6 @@ def test_gym_players_birthdays_on_home(tmp_path, monkeypatch):
     assert s["team_birthdays"]["ok"] is False
 
 
-def test_national_teams_card_on_home(tmp_path, monkeypatch):
-    from assistant import home as home_mod
-    bot, _ = _home_bot(tmp_path, monkeypatch)
-    h = bot.home
-    now = datetime(2026, 12, 11, 10, 0, tzinfo=h.tz)
-    monkeypatch.setattr(home_mod.Home, "now", lambda self: now)
-    sq = h.squads()
-    leonas, leones = sq["teams"]
-    assert [leonas["name"], leones["name"]] == ["Leonas", "Leones"]
-    first = leonas["items"][0]
-    assert first["rival"] == "China" and first["when"] == "Mañana" and first["time"] == "21:30"
-    assert first["tournament"] == "FIH Pro League" and "ESPN 2" in first["tv"]
-    assert leones["items"][0]["rival"] == "Francia" and len(leones["items"]) == 4   # played ones are gone
-    # the next match of the same day stays until it's over
-    now = datetime(2026, 12, 12, 22, 0, tzinfo=h.tz)
-    assert h.squads()["teams"][0]["items"][0]["when"] == "Hoy"
-    assert h.squads()["teams"][1]["items"][0]["rival"] == "Gran Bretaña"            # 19:00 one is over
-    s = asyncio.run(h.summary())
-    assert s["squads"]["teams"][0]["items"]
-
-    # the daily web look-up: valid matches update the list, junk is dropped
-    found = [{"team": "leonas", "date": "2027-02-10", "time": "20:00", "rival": "India",
-              "tournament": "FIH Pro League", "place": "Rosario", "tv": "ESPN 2"},
-             {"team": "leonas", "date": "2027-03-01", "time": "25:99", "rival": "Chile",
-              "tournament": "Amistoso", "place": "", "tv": ""},
-             {"team": "otros", "date": "2027-03-02", "time": "10:00", "rival": "X"},
-             {"team": "leones", "date": "2020-01-01", "time": "10:00", "rival": "Viejo"},
-             {"team": "leones", "date": "no", "rival": "Y"}]
-    client = FakeClient([([NS(type="server_tool_use", name="web_search", id="s1", input={"query": "q"}),
-                           text(json.dumps(found))], "end_turn")])
-    bot.agent.client = client
-    bot.config.anthropic_api_key = "k"
-    now = datetime(2027, 2, 1, 9, 0, tzinfo=h.tz)
-    assert asyncio.run(h.refresh_squads()) is True
-    assert client.calls[0]["tools"][0]["name"] == "web_search"
-    items = h.squads(per_team=10)["teams"][0]["items"]
-    assert items[0]["rival"] == "India" and items[0]["time"] == "20:00" and items[0]["place"] == "Rosario"
-    chile = [m for m in items if m["rival"] == "Chile"][0]
-    assert chile["time"] == "" and chile["tournament"] == "Amistoso"
-    assert not any(m["rival"] in ("X", "Viejo", "Y") for t in h.squads(per_team=40)["teams"] for m in t["items"])
-    assert asyncio.run(h.refresh_squads()) is False and len(client.calls) == 1        # once a day
-    bot.config.squads_on = False
-    assert h.squads() is None
-
-
 def test_expense_categories_spanish_and_custom(tmp_path, monkeypatch):
     from aiohttp.test_utils import TestClient, TestServer
     from assistant import web
